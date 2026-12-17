@@ -1,0 +1,1955 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Super Mario Quiz Runner: มาริโอ้วิ่งเก็บเห็ดไขคำถาม ป.3</title>
+
+  <!-- Google Fonts: Kanit & Fredoka -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Kanit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- FontAwesome 6 CDN -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+
+  <!-- Tone.js CDN -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.min.js"></script>
+
+  <!-- canvas-confetti CDN -->
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Kanit', 'sans-serif'],
+            display: ['Fredoka', 'Kanit', 'sans-serif'],
+          },
+          colors: {
+            marioRed: '#E52521',
+            marioBlue: '#049CD8',
+            marioYellow: '#FBD000',
+            marioGreen: '#43B047',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    body {
+      font-family: 'Kanit', sans-serif;
+      background: linear-gradient(180deg, #3b82f6 0%, #93c5fd 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    input { user-select: text; }
+
+    /* Tactile 3D Buttons */
+    .btn-3d {
+      transition: transform 0.08s ease, box-shadow 0.08s ease;
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(3px);
+    }
+    .btn-blue { box-shadow: 0 4px 0 #026b94; }
+    .btn-blue:active:not(:disabled) { box-shadow: 0 1px 0 #026b94; }
+    .btn-green { box-shadow: 0 4px 0 #26732a; }
+    .btn-green:active:not(:disabled) { box-shadow: 0 1px 0 #26732a; }
+    .btn-amber { box-shadow: 0 4px 0 #b45309; }
+    .btn-amber:active:not(:disabled) { box-shadow: 0 1px 0 #b45309; }
+    .btn-red { box-shadow: 0 4px 0 #991b1b; }
+    .btn-red:active:not(:disabled) { box-shadow: 0 1px 0 #991b1b; }
+    .btn-purple { box-shadow: 0 4px 0 #5b21b6; }
+    .btn-purple:active:not(:disabled) { box-shadow: 0 1px 0 #5b21b6; }
+
+    /* Animations */
+    @keyframes floatBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-7px); }
+    }
+    @keyframes spinCoin {
+      0%, 100% { transform: scaleX(1); }
+      50% { transform: scaleX(0.35); }
+    }
+    @keyframes rainbowGlow {
+      0% { filter: drop-shadow(0 0 8px #ff004c) drop-shadow(0 0 14px #ffe600); }
+      33% { filter: drop-shadow(0 0 8px #ffe600) drop-shadow(0 0 14px #00e676); }
+      66% { filter: drop-shadow(0 0 8px #00b0ff) drop-shadow(0 0 14px #d500f9); }
+      100% { filter: drop-shadow(0 0 8px #ff004c) drop-shadow(0 0 14px #ffe600); }
+    }
+    @keyframes popUp {
+      0% { opacity: 1; transform: translate(-50%, 0) scale(0.8); }
+      60% { opacity: 1; transform: translate(-50%, -32px) scale(1.2); }
+      100% { opacity: 0; transform: translate(-50%, -54px) scale(1); }
+    }
+    @keyframes starBounce {
+      0% { transform: scale(0) rotate(-30deg); opacity: 0; }
+      70% { transform: scale(1.2) rotate(8deg); opacity: 1; }
+      100% { transform: scale(1) rotate(0deg); opacity: 1; }
+    }
+    @keyframes blinkInvuln {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.35; }
+    }
+
+    .anim-bob { animation: floatBob 1.7s ease-in-out infinite; }
+    .anim-coin { animation: spinCoin 1.2s ease-in-out infinite; }
+    .anim-rainbow { animation: rainbowGlow 1.1s linear infinite; }
+    .anim-invuln { animation: blinkInvuln 0.2s linear infinite; }
+    .anim-pop { animation: popUp 0.9s ease-out forwards; pointer-events: none; }
+    .star-pop { animation: starBounce 0.5s cubic-bezier(0.22, 1, 0.36, 1) forwards; }
+
+    /* Touch Control Buttons */
+    .touch-btn {
+      touch-action: none;
+      -webkit-user-select: none;
+      user-select: none;
+    }
+
+    /* Ground Brick Pattern */
+    .brick-ground {
+      background-image:
+        linear-gradient(90deg, rgba(0,0,0,0.14) 2px, transparent 2px),
+        linear-gradient(180deg, rgba(0,0,0,0.14) 2px, transparent 2px);
+      background-size: 36px 24px;
+    }
+
+    /* Print CSS for A4 Report */
+    @media print {
+      body {
+        background: #ffffff !important;
+        padding: 0 !important;
+        margin: 0 !important;
+      }
+      #app-shell,
+      .no-print,
+      #quiz-modal,
+      #finish-warn-modal,
+      #win-modal,
+      #confirm-clear-modal,
+      #toast-container {
+        display: none !important;
+      }
+      #report-modal {
+        position: static !important;
+        display: block !important;
+        background: none !important;
+        padding: 0 !important;
+        overflow: visible !important;
+      }
+      #report-card {
+        box-shadow: none !important;
+        border: 2px solid #cbd5e1 !important;
+        max-width: 100% !important;
+        width: 100% !important;
+        max-height: none !important;
+        overflow: visible !important;
+      }
+      #report-scroll {
+        overflow: visible !important;
+        max-height: none !important;
+      }
+      .print-avoid-break {
+        break-inside: avoid;
+      }
+      @page {
+        size: A4 portrait;
+        margin: 12mm;
+      }
+    }
+  </style>
+</head>
+<body class="text-slate-800 antialiased">
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="fixed top-4 left-1/2 -translate-x-1/2 z-[150] flex flex-col items-center gap-2 pointer-events-none w-11/12 max-w-md"></div>
+
+  <!-- Main App Shell -->
+  <div id="app-shell" class="max-w-6xl mx-auto px-2.5 sm:px-4 py-2.5 sm:py-3 pb-6">
+
+    <!-- Top Header & Instruction Banner -->
+    <header class="bg-white/95 backdrop-blur rounded-3xl border-4 border-marioYellow shadow-xl p-3 mb-3">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
+        <!-- Brand -->
+        <div class="flex items-center gap-3">
+          <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-marioRed to-red-600 border-4 border-white shadow flex items-center justify-center shrink-0">
+            <svg viewBox="0 0 64 64" class="w-9 h-9">
+              <ellipse cx="32" cy="40" rx="25" ry="11" fill="#B91C1C"/>
+              <path d="M12 38C12 18 22 10 32 10C42 10 52 18 52 38H12Z" fill="#E52521"/>
+              <circle cx="32" cy="24" r="10" fill="white"/>
+              <path d="M26 29V19H29L32 24L35 19H38V29H35.5V23.5L32.8 28H31.2L28.5 23.5V29H26Z" fill="#E52521"/>
+            </svg>
+          </div>
+          <div>
+            <div class="inline-flex items-center gap-1 bg-sky-100 text-sky-800 text-[11px] font-semibold px-2 py-0.5 rounded-full">
+              <i class="fa-solid fa-book-open"></i> วิทยาศาสตร์และเทคโนโลยี ป.3 • การรวบรวมข้อมูล
+            </div>
+            <h1 class="font-display text-lg sm:text-2xl font-extrabold text-marioRed leading-tight">
+              Super Mario Quiz Runner: <span class="text-marioBlue">วิ่งเก็บเห็ดไขคำถาม</span>
+            </h1>
+          </div>
+        </div>
+
+        <!-- Global Buttons -->
+        <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <button id="btn-reset" type="button" class="btn-3d btn-amber bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-xs sm:text-sm px-3 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-rotate-left"></i> <span>เล่นใหม่</span>
+          </button>
+          <button id="btn-sound" type="button" class="btn-3d btn-blue bg-sky-500 hover:bg-sky-400 text-white font-bold text-xs sm:text-sm px-3 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer">
+            <i id="icon-sound" class="fa-solid fa-volume-high"></i> <span id="text-sound">เสียง: เปิด</span>
+          </button>
+          <button id="btn-open-report" type="button" class="btn-3d btn-purple bg-violet-600 hover:bg-violet-500 text-white font-bold text-xs sm:text-sm px-3 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-chart-column"></i> <span>รายงานความก้าวหน้า</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Instruction Banner & Level Selector -->
+      <div class="mt-2.5 pt-2.5 border-t-2 border-dashed border-slate-200 flex flex-col xl:flex-row xl:items-center xl:justify-between gap-2">
+        <div class="bg-gradient-to-r from-amber-50 via-yellow-50 to-emerald-50 border border-amber-300 rounded-xl px-3 py-1.5 text-xs sm:text-sm font-medium text-slate-700 flex flex-wrap items-center gap-x-2 gap-y-1">
+          <span class="font-bold text-marioRed"><i class="fa-solid fa-gamepad mr-1"></i>วิธีเล่น:</span>
+          <span>ใช้ <strong>← →</strong> วิ่ง</span>
+          <span class="text-slate-300">|</span>
+          <span><strong>Space / ↑</strong> กระโดด</span>
+          <span class="text-slate-300">|</span>
+          <span>วิ่งเก็บ<strong>เห็ดคำถาม</strong>ให้ครบแล้วตอบให้ถูก</span>
+          <span class="text-slate-300">|</span>
+          <span>เก็บโลโก้ <strong>×10</strong> รับโบนัสพิเศษ!</span>
+        </div>
+
+        <div id="level-selector" class="flex flex-wrap items-center gap-1.5">
+          <!-- Level buttons injected by JS -->
+        </div>
+      </div>
+    </header>
+
+    <!-- HUD Bar -->
+    <div class="bg-white/95 rounded-2xl border-2 border-white shadow-lg px-3 py-2 mb-2.5 grid grid-cols-3 sm:grid-cols-6 gap-2 text-center">
+      <div class="bg-sky-50 rounded-xl py-1 px-1.5 border border-sky-200">
+        <div class="text-[10px] font-semibold text-sky-700">ด่านปัจจุบัน</div>
+        <div id="hud-level" class="font-display font-bold text-sm sm:text-base text-sky-900">ด่าน 1/3</div>
+      </div>
+      <div class="bg-red-50 rounded-xl py-1 px-1.5 border border-red-200">
+        <div class="text-[10px] font-semibold text-red-600">🍄 เห็ดคำถาม</div>
+        <div id="hud-mushrooms" class="font-display font-bold text-sm sm:text-base text-red-700">0/4</div>
+      </div>
+      <div class="bg-emerald-50 rounded-xl py-1 px-1.5 border border-emerald-200">
+        <div class="text-[10px] font-semibold text-emerald-700">🏆 คะแนนรวม</div>
+        <div id="hud-score" class="font-display font-bold text-sm sm:text-base text-emerald-700">0</div>
+      </div>
+      <div id="hud-x10-box" class="bg-amber-50 rounded-xl py-1 px-1.5 border border-amber-200 transition-colors">
+        <div class="text-[10px] font-semibold text-amber-700">⭐ ตัวคูณ ×10</div>
+        <div id="hud-x10" class="font-display font-bold text-sm sm:text-base text-slate-400">ยังไม่มี</div>
+      </div>
+      <div class="bg-yellow-50 rounded-xl py-1 px-1.5 border border-yellow-200">
+        <div class="text-[10px] font-semibold text-yellow-700">🪙 เหรียญ</div>
+        <div id="hud-coins" class="font-display font-bold text-sm sm:text-base text-yellow-700">0</div>
+      </div>
+      <div class="bg-violet-50 rounded-xl py-1 px-1.5 border border-violet-200">
+        <div class="text-[10px] font-semibold text-violet-700">⏱️ เวลา</div>
+        <div id="hud-timer" class="font-display font-bold text-sm sm:text-base text-violet-800">00:00</div>
+      </div>
+    </div>
+
+    <!-- 2D Side-Scrolling Game Viewport -->
+    <div id="viewport" class="relative w-full h-[380px] sm:h-[420px] rounded-3xl border-4 border-amber-300 shadow-2xl overflow-hidden bg-sky-400">
+      <!-- Dynamic Sky Background Layer -->
+      <div id="sky-layer" class="absolute inset-0 transition-colors duration-500"></div>
+
+      <!-- Parallax Clouds & Hills -->
+      <div id="parallax-layer" class="absolute inset-0 pointer-events-none"></div>
+
+      <!-- Scrolling World Container (2400 x 420 virtual coords) -->
+      <div id="world" class="absolute bottom-0 left-0 h-[420px]" style="width: 2400px; will-change: transform;">
+        <!-- Scenery / Ground / Entities rendered by JS -->
+        <div id="scenery-layer" class="absolute inset-0 pointer-events-none"></div>
+        <div id="platforms-layer" class="absolute inset-0"></div>
+        <div id="entities-layer" class="absolute inset-0"></div>
+        <div id="effects-layer" class="absolute inset-0 pointer-events-none"></div>
+        <!-- Mario Actor -->
+        <div id="mario-actor" class="absolute z-20 will-change-transform" style="width: 48px; height: 54px;"></div>
+      </div>
+
+      <!-- Level Name Watermark Pill -->
+      <div id="world-level-pill" class="absolute top-3 left-3 z-20 bg-white/85 backdrop-blur-sm border-2 border-white rounded-full px-3 py-1 text-xs font-bold text-slate-800 shadow">
+        ด่าน 1: ทุ่งหญ้าแห่งการสังเกต
+      </div>
+
+      <!-- Start Overlay -->
+      <div id="start-overlay" class="absolute inset-0 z-30 bg-slate-900/45 backdrop-blur-[2px] flex items-center justify-center p-4">
+        <div class="bg-white/95 rounded-3xl border-4 border-marioYellow shadow-2xl p-5 sm:p-6 text-center max-w-md w-full">
+          <div class="text-4xl mb-2">🍄 ⭐ 🏁</div>
+          <h2 id="start-overlay-title" class="font-display text-2xl sm:text-3xl font-extrabold text-marioRed mb-1">
+            ด่าน 1: ทุ่งหญ้าแห่งการสังเกต
+          </h2>
+          <p class="text-sm text-slate-600 mb-4">
+            วิ่งกระโดดเก็บ <strong>เห็ดคำถามให้ครบ 4 ชิ้น</strong> และแวะเก็บโลโก้ <strong>SUPER MARIO ×10</strong> เพื่อรับคะแนนโบนัสก้อนโต!
+          </p>
+          <button id="btn-start-game" type="button" class="btn-3d btn-green w-full bg-marioGreen hover:bg-green-500 text-white font-display font-extrabold text-xl py-3.5 rounded-2xl flex items-center justify-center gap-2 cursor-pointer">
+            <i class="fa-solid fa-play"></i> เริ่มวิ่งเลย!
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Mobile / Tablet Touch Controls -->
+    <div class="mt-3 flex items-center justify-between gap-4 px-1 sm:px-4">
+      <div class="flex items-center gap-3">
+        <button id="touch-left" type="button" class="touch-btn btn-3d btn-blue w-16 h-16 sm:w-20 sm:h-16 rounded-2xl bg-sky-500 text-white font-bold flex flex-col items-center justify-center shadow-lg cursor-pointer" aria-label="วิ่งซ้าย">
+          <i class="fa-solid fa-caret-left text-3xl leading-none"></i>
+          <span class="text-[11px] -mt-0.5">ซ้าย</span>
+        </button>
+        <button id="touch-right" type="button" class="touch-btn btn-3d btn-blue w-16 h-16 sm:w-20 sm:h-16 rounded-2xl bg-sky-500 text-white font-bold flex flex-col items-center justify-center shadow-lg cursor-pointer" aria-label="วิ่งขวา">
+          <i class="fa-solid fa-caret-right text-3xl leading-none"></i>
+          <span class="text-[11px] -mt-0.5">ขวา</span>
+        </button>
+      </div>
+
+      <div class="hidden md:flex items-center gap-2 text-xs text-white/95 font-medium bg-slate-900/20 px-3 py-1.5 rounded-full">
+        <i class="fa-solid fa-keyboard"></i> คีย์บอร์ด: ← → หรือ A/D เพื่อวิ่ง | Space / ↑ / W เพื่อกระโดด
+      </div>
+
+      <button id="touch-jump" type="button" class="touch-btn btn-3d btn-red w-24 h-16 sm:w-28 sm:h-16 rounded-2xl bg-marioRed text-white font-bold flex flex-col items-center justify-center shadow-lg cursor-pointer" aria-label="กระโดด">
+        <i class="fa-solid fa-arrow-up text-2xl leading-none"></i>
+        <span class="text-xs mt-0.5">กระโดด</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+
+  <!-- 1. Quiz Mushroom Modal -->
+  <div id="quiz-modal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-slate-900/65 backdrop-blur-sm p-3 overflow-y-auto">
+    <div class="bg-white rounded-3xl border-4 border-marioYellow shadow-2xl max-w-xl w-full p-4 sm:p-6 my-auto">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <span id="quiz-mushroom-badge" class="inline-flex items-center gap-1.5 bg-red-100 text-red-700 font-bold text-xs sm:text-sm px-3 py-1 rounded-full">
+          🍄 เห็ดคำถามชิ้นที่ 1/4
+        </span>
+        <span id="quiz-skill-badge" class="inline-flex items-center gap-1 bg-sky-100 text-sky-800 font-bold text-xs px-3 py-1 rounded-full">
+          หมวด: การรวบรวมข้อมูล
+        </span>
+      </div>
+
+      <h3 id="quiz-question-text" class="font-display text-lg sm:text-2xl font-bold text-slate-800 leading-snug mb-4">
+        คำถามกำลังโหลด...
+      </h3>
+
+      <!-- Choices Grid -->
+      <div id="quiz-choices" class="grid grid-cols-1 gap-2.5 mb-4">
+        <!-- Buttons injected by JS -->
+      </div>
+
+      <!-- Feedback Box -->
+      <div id="quiz-feedback" class="hidden rounded-2xl p-3.5 mb-4 border-2">
+        <div id="quiz-feedback-title" class="font-display text-lg font-extrabold mb-1"></div>
+        <p id="quiz-feedback-desc" class="text-sm text-slate-700 leading-relaxed"></p>
+      </div>
+
+      <button id="btn-quiz-continue" type="button" class="hidden btn-3d btn-green w-full bg-marioGreen hover:bg-green-500 text-white font-display font-bold text-lg py-3 rounded-2xl cursor-pointer">
+        วิ่งต่อเลย! <i class="fa-solid fa-person-running ml-1"></i>
+      </button>
+    </div>
+  </div>
+
+  <!-- 2. Unfinished Mushrooms Warning Modal at Finish Flag -->
+  <div id="finish-warn-modal" class="fixed inset-0 z-[102] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-3">
+    <div class="bg-white rounded-3xl border-4 border-amber-400 shadow-2xl max-w-md w-full p-5 text-center">
+      <div class="text-5xl mb-2">🍄❓</div>
+      <h3 class="font-display text-2xl font-extrabold text-amber-600 mb-2">ยังเก็บเห็ดไม่ครบนะ!</h3>
+      <p id="finish-warn-text" class="text-sm sm:text-base text-slate-700 mb-5">
+        เหลือเห็ดคำถามอีก X ชิ้น! ต้องการกลับไปเก็บให้ครบหรือเข้าเส้นชัยเลย?
+      </p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="btn-warn-back" type="button" class="btn-3d btn-amber bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold py-2.5 px-3 rounded-2xl text-sm cursor-pointer">
+          <i class="fa-solid fa-arrow-left mr-1"></i> กลับไปเก็บเห็ด
+        </button>
+        <button id="btn-warn-finish" type="button" class="btn-3d btn-green bg-marioGreen hover:bg-green-500 text-white font-bold py-2.5 px-3 rounded-2xl text-sm cursor-pointer">
+          เข้าเส้นชัยเลย <i class="fa-solid fa-flag-checkered ml-1"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. Level Clear / Win Modal -->
+  <div id="win-modal" class="fixed inset-0 z-[105] hidden items-center justify-center bg-slate-900/65 backdrop-blur-sm p-3">
+    <div class="bg-white rounded-3xl border-4 border-marioYellow shadow-2xl max-w-md w-full p-5 text-center">
+      <div class="inline-flex items-center gap-1 bg-emerald-100 text-emerald-800 text-xs font-bold px-3 py-1 rounded-full mb-1">
+        <i class="fa-solid fa-flag-checkered"></i> เข้าเส้นชัยแล้ว!
+      </div>
+      <h2 id="win-title" class="font-display text-2xl sm:text-3xl font-extrabold text-marioRed">สุดยอดไปเลย!</h2>
+      <p id="win-level-name" class="text-sm text-slate-600 mb-2">ด่าน 1</p>
+
+      <div id="win-stars" class="flex justify-center gap-3 my-3"></div>
+
+      <div class="bg-slate-50 border-2 border-slate-200 rounded-2xl p-3 mb-4">
+        <div class="text-xs text-slate-500">คะแนนรวมด่านนี้</div>
+        <div id="win-score" class="font-display text-4xl font-extrabold text-marioBlue my-0.5">0</div>
+        <div class="grid grid-cols-3 gap-2 mt-3 pt-2.5 border-t border-slate-200 text-xs">
+          <div><div class="text-slate-500">เห็ดที่เก็บ</div><div id="win-mush" class="font-bold text-red-600">0/4</div></div>
+          <div><div class="text-slate-500">ตอบถูก</div><div id="win-correct" class="font-bold text-emerald-600">0/4</div></div>
+          <div><div class="text-slate-500">ตัวคูณ ×10</div><div id="win-x10" class="font-bold text-amber-600">ไม่มี</div></div>
+        </div>
+        <div class="grid grid-cols-2 gap-2 mt-2 pt-2 border-t border-slate-200 text-xs">
+          <div><div class="text-slate-500">เหรียญ</div><div id="win-coins" class="font-bold text-yellow-600">0</div></div>
+          <div><div class="text-slate-500">เวลาที่ใช้</div><div id="win-time" class="font-bold text-violet-700">00:00</div></div>
+        </div>
+      </div>
+
+      <div class="flex flex-col gap-2">
+        <button id="btn-win-next" type="button" class="btn-3d btn-green w-full bg-marioGreen hover:bg-green-500 text-white font-display font-bold text-base py-3 rounded-2xl cursor-pointer">
+          ไปด่านถัดไป <i class="fa-solid fa-forward-step ml-1"></i>
+        </button>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btn-win-replay" type="button" class="btn-3d btn-amber bg-amber-400 hover:bg-amber-300 text-slate-900 font-bold text-sm py-2.5 rounded-2xl cursor-pointer">
+            <i class="fa-solid fa-rotate-left mr-1"></i> เล่นอีกครั้ง
+          </button>
+          <button id="btn-win-report" type="button" class="btn-3d btn-purple bg-violet-600 hover:bg-violet-500 text-white font-bold text-sm py-2.5 rounded-2xl cursor-pointer">
+            <i class="fa-solid fa-chart-column mr-1"></i> รายงานความก้าวหน้า
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. Progress Report Modal -->
+  <div id="report-modal" class="fixed inset-0 z-[110] hidden items-center justify-center bg-slate-900/65 backdrop-blur-sm p-2 sm:p-4 overflow-y-auto">
+    <div id="report-card" class="bg-white rounded-3xl border-4 border-violet-300 shadow-2xl max-w-4xl w-full max-h-[94vh] flex flex-col overflow-hidden">
+      <!-- Header -->
+      <div class="bg-gradient-to-r from-violet-600 to-marioBlue text-white px-5 py-4 flex items-center justify-between gap-2 shrink-0">
+        <div>
+          <h2 class="font-display text-xl sm:text-2xl font-extrabold flex items-center gap-2">
+            <i class="fa-solid fa-award text-marioYellow"></i> รายงานความก้าวหน้าการเรียนรู้
+          </h2>
+          <p class="text-xs text-white/90">Super Mario Quiz Runner • วิทยาศาสตร์และเทคโนโลยี ป.3 (การรวบรวมข้อมูล)</p>
+        </div>
+        <button id="btn-close-report" type="button" class="no-print w-9 h-9 rounded-full bg-white/20 hover:bg-white/35 flex items-center justify-center text-white text-lg cursor-pointer">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- Scrollable Content -->
+      <div id="report-scroll" class="p-4 sm:p-6 overflow-y-auto space-y-5">
+        <!-- Student Info & Badge -->
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center print-avoid-break">
+          <div class="md:col-span-7 bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 space-y-2.5">
+            <div class="font-display font-bold text-slate-800 text-sm flex items-center gap-1.5">
+              <i class="fa-solid fa-user-graduate text-marioBlue"></i> ข้อมูลนักเรียน
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div class="sm:col-span-2">
+                <label for="student-name" class="block text-xs text-slate-600 font-semibold mb-1">ชื่อ-นามสกุลนักเรียน</label>
+                <input id="student-name" type="text" placeholder="เช่น ด.ญ.มารีนา ใจดี" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 focus:border-marioBlue outline-none text-sm bg-white">
+              </div>
+              <div>
+                <label for="student-class" class="block text-xs text-slate-600 font-semibold mb-1">ชั้น/เลขที่</label>
+                <input id="student-class" type="text" placeholder="เช่น ป.3/1 เลขที่ 5" class="w-full px-3 py-2 rounded-xl border-2 border-slate-200 focus:border-marioBlue outline-none text-sm bg-white">
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500 pt-1">
+              <span>วันที่: <strong id="report-date">-</strong></span>
+              <span>ผ่านด่าน: <strong id="report-cleared" class="text-emerald-700">0/3</strong></span>
+              <span>ดาวรวม: <strong id="report-stars" class="text-amber-600">0/9</strong></span>
+              <span>คะแนนสะสมสูงสุด: <strong id="report-total-score" class="text-marioBlue">0</strong></span>
+            </div>
+          </div>
+
+          <div class="md:col-span-5 bg-gradient-to-br from-amber-50 to-yellow-100 border-2 border-amber-300 rounded-2xl p-4 flex items-center gap-3">
+            <div id="report-badge-icon" class="w-16 h-16 shrink-0 flex items-center justify-center text-4xl bg-white/80 rounded-2xl border-2 border-amber-300 shadow-sm">
+              🌱
+            </div>
+            <div>
+              <div class="text-[11px] font-bold text-amber-700 uppercase">Badge ระดับทักษะ</div>
+              <div id="report-badge-title" class="font-display text-lg font-extrabold text-slate-800 leading-tight">Beginner Camper</div>
+              <div id="report-badge-sub" class="text-xs text-slate-600 mt-0.5">นักสำรวจฝึกหัด</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Skill Progress Bars -->
+        <div class="print-avoid-break">
+          <h3 class="font-display font-bold text-base text-slate-800 mb-2.5 flex items-center gap-2">
+            <i class="fa-solid fa-brain text-violet-600"></i> สรุปทักษะ 3 ด้าน (การรวบรวมข้อมูล ป.3)
+          </h3>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+            <div class="bg-sky-50 border-2 border-sky-200 rounded-2xl p-3.5">
+              <div class="flex justify-between font-bold text-xs sm:text-sm text-sky-900 mb-1">
+                <span>1. การรวบรวมข้อมูล</span>
+                <span id="skill-col-pct">0%</span>
+              </div>
+              <div class="w-full h-3 bg-white rounded-full overflow-hidden border border-sky-200 mb-1.5">
+                <div id="skill-col-bar" class="h-full bg-sky-500 rounded-full transition-all duration-500" style="width:0%"></div>
+              </div>
+              <p class="text-[11px] text-slate-600">สังเกต จดบันทึก ข้อมูลตัวเลข และแบบสอบถาม</p>
+            </div>
+
+            <div class="bg-emerald-50 border-2 border-emerald-200 rounded-2xl p-3.5">
+              <div class="flex justify-between font-bold text-xs sm:text-sm text-emerald-900 mb-1">
+                <span>2. แหล่งข้อมูลและเครื่องมือ</span>
+                <span id="skill-src-pct">0%</span>
+              </div>
+              <div class="w-full h-3 bg-white rounded-full overflow-hidden border border-emerald-200 mb-1.5">
+                <div id="skill-src-bar" class="h-full bg-emerald-500 rounded-full transition-all duration-500" style="width:0%"></div>
+              </div>
+              <p class="text-[11px] text-slate-600">ข้อมูลปฐมภูมิ/ทุติยภูมิ และอุปกรณ์บันทึกข้อมูล</p>
+            </div>
+
+            <div class="bg-amber-50 border-2 border-amber-200 rounded-2xl p-3.5">
+              <div class="flex justify-between font-bold text-xs sm:text-sm text-amber-900 mb-1">
+                <span>3. จัดกลุ่ม นำเสนอ &amp; แม่นยำ</span>
+                <span id="skill-pre-pct">0%</span>
+              </div>
+              <div class="w-full h-3 bg-white rounded-full overflow-hidden border border-amber-200 mb-1.5">
+                <div id="skill-pre-bar" class="h-full bg-amber-500 rounded-full transition-all duration-500" style="width:0%"></div>
+              </div>
+              <p class="text-[11px] text-slate-600">จัดกลุ่ม แผนภูมิ ความถูกต้อง และข้อมูลส่วนตัว</p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Level History Table -->
+        <div class="print-avoid-break">
+          <h3 class="font-display font-bold text-base text-slate-800 mb-2 flex items-center gap-2">
+            <i class="fa-solid fa-table-list text-marioBlue"></i> ตารางประวัติการเล่นแต่ละด่าน
+          </h3>
+          <div class="overflow-x-auto rounded-2xl border-2 border-slate-200">
+            <table class="w-full text-xs sm:text-sm text-left">
+              <thead class="bg-slate-100 text-slate-700 font-bold">
+                <tr>
+                  <th class="px-3 py-2">ด่าน</th>
+                  <th class="px-2 py-2 text-center">เห็ดที่เก็บ</th>
+                  <th class="px-2 py-2 text-center">ตอบถูก</th>
+                  <th class="px-2 py-2 text-center">ตัวคูณ ×10</th>
+                  <th class="px-2 py-2 text-center">คะแนนสูงสุด</th>
+                  <th class="px-2 py-2 text-center">เวลาดีสุด</th>
+                  <th class="px-2 py-2 text-center">ดาว</th>
+                </tr>
+              </thead>
+              <tbody id="report-table-body" class="divide-y divide-slate-200 bg-white"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Wrong Questions Review Section -->
+        <div class="print-avoid-break">
+          <h3 class="font-display font-bold text-base text-slate-800 mb-2 flex items-center gap-2">
+            <i class="fa-solid fa-book-bookmark text-rose-500"></i> ข้อควรทบทวน (คำถามที่เคยตอบผิด)
+          </h3>
+          <div id="report-wrong-list" class="space-y-2"></div>
+        </div>
+
+        <!-- Signatures for print -->
+        <div class="hidden print:grid grid-cols-2 gap-8 pt-6 text-center text-xs text-slate-700 print-avoid-break">
+          <div>
+            <div class="border-b border-slate-400 w-48 mx-auto mb-1 h-6"></div>
+            <div>ลงชื่อ นักเรียน</div>
+          </div>
+          <div>
+            <div class="border-b border-slate-400 w-48 mx-auto mb-1 h-6"></div>
+            <div>ลงชื่อ ครูผู้สอน / ผู้ปกครอง</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Report Footer -->
+      <div class="no-print bg-slate-100 border-t-2 border-slate-200 px-5 py-3 flex flex-wrap items-center justify-between gap-2 shrink-0">
+        <button id="btn-ask-clear-stats" type="button" class="text-xs font-bold text-rose-600 hover:bg-rose-50 px-3 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-trash-can"></i> ล้างประวัติการเล่นทั้งหมด
+        </button>
+        <div class="flex items-center gap-2">
+          <button id="btn-print-report" type="button" class="btn-3d btn-blue bg-marioBlue hover:bg-sky-500 text-white font-bold text-sm px-4 py-2 rounded-xl flex items-center gap-1.5 cursor-pointer">
+            <i class="fa-solid fa-print"></i> สั่งพิมพ์รายงาน (A4)
+          </button>
+          <button id="btn-close-report-2" type="button" class="bg-slate-300 hover:bg-slate-400 text-slate-800 font-bold text-sm px-4 py-2 rounded-xl cursor-pointer">
+            ปิด
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Confirm Clear Stats Modal -->
+  <div id="confirm-clear-modal" class="fixed inset-0 z-[120] hidden items-center justify-center bg-slate-900/60 backdrop-blur-sm p-4">
+    <div class="bg-white rounded-3xl border-4 border-rose-300 shadow-2xl max-w-sm w-full p-5 text-center">
+      <div class="w-12 h-12 mx-auto rounded-full bg-rose-100 text-rose-600 flex items-center justify-center text-2xl mb-2">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+      </div>
+      <h3 class="font-display text-xl font-extrabold text-slate-800 mb-1">ล้างประวัติทั้งหมด?</h3>
+      <p class="text-sm text-slate-600 mb-4">คะแนน ดาว และรายการข้อควรทบทวนทั้งหมดจะถูกรีเซ็ต เพื่อให้นักเรียนคนใหม่เริ่มเล่นได้</p>
+      <div class="grid grid-cols-2 gap-2.5">
+        <button id="btn-cancel-clear" type="button" class="bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold py-2.5 rounded-xl cursor-pointer">ยกเลิก</button>
+        <button id="btn-confirm-clear" type="button" class="btn-3d btn-red bg-rose-600 hover:bg-rose-500 text-white font-bold py-2.5 rounded-xl cursor-pointer">ยืนยันล้าง</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // 1. CONSTANTS, PHYSICS & QUESTION BANK (12 ITEMS)
+    // =========================================================================
+    const WORLD_W = 2400;
+    const WORLD_H = 420;
+    const GROUND_Y = 56;
+    const GRAVITY = 1850;
+    const JUMP_VEL = 720;
+    const RUN_SPEED = 295;
+    const PLAYER_W = 48;
+    const PLAYER_H = 54;
+    const STORAGE_KEY = 'mario_quiz_runner_p3_v1';
+
+    const SKILL_LABELS = {
+      collection: { name: 'การรวบรวมข้อมูล', badge: 'bg-sky-100 text-sky-800' },
+      sources: { name: 'แหล่งข้อมูลและเครื่องมือ', badge: 'bg-emerald-100 text-emerald-800' },
+      presentation: { name: 'การจัดกลุ่มและนำเสนอ', badge: 'bg-amber-100 text-amber-800' },
+      accuracy: { name: 'ความแม่นยำและความปลอดภัย', badge: 'bg-purple-100 text-purple-800' }
+    };
+
+    const QUESTIONS = {
+      // ด่าน 1
+      1: {
+        id: 1, skill: 'collection',
+        q: 'หากต้องการรู้ "สีเสื้อที่เพื่อนในห้องใส่มาวันนี้" วิธีใดเหมาะสมที่สุด?',
+        choices: ['สังเกตและจดบันทึก', 'เดาเอาเอง', 'หลับตานึก', 'เปิดโทรทัศน์ดู'],
+        correctIndex: 0,
+        explain: 'การสังเกตจากของจริงแล้วจดบันทึกเป็นวิธีรวบรวมข้อมูลที่ตรงไปตรงมาและแม่นยำที่สุด'
+      },
+      2: {
+        id: 2, skill: 'sources',
+        q: 'ข้อมูลที่ได้จากการไปสัมภาษณ์คุณครู หรือเดินนับต้นไม้ในโรงเรียนด้วยตนเอง เรียกว่าอะไร?',
+        choices: ['ข้อมูลปฐมภูมิ', 'ข้อมูลทุติยภูมิ', 'ข้อมูลลับ', 'ข้อมูลนิทาน'],
+        correctIndex: 0,
+        explain: 'ข้อมูลปฐมภูมิคือข้อมูลที่เราลงมือเก็บรวบรวมมาจากแหล่งข้อมูลโดยตรง'
+      },
+      3: {
+        id: 3, skill: 'collection',
+        q: 'ข้อใดจัดเป็น "ข้อมูลตัวเลข" ทั้งหมด?',
+        choices: ['ส่วนสูง 130 ซม. และอายุ 9 ปี', 'สีผมและกลิ่นดอกไม้', 'รสชาติไอศกรีมและชื่อสัตว์', 'สีเสื้อและชื่อโรงเรียน'],
+        correctIndex: 0,
+        explain: 'ข้อมูลตัวเลขใช้บอกปริมาณหรือค่าที่วัด/นับได้ เช่น ส่วนสูง อายุ และคะแนน'
+      },
+      4: {
+        id: 4, skill: 'sources',
+        q: 'หากต้องการค้นคว้าเรื่อง "สัตว์น้ำในทะเล" แหล่งข้อมูลใดน่าเชื่อถือที่สุด?',
+        choices: ['หนังสือสารานุกรมสัตว์น้ำหรือพิพิธภัณฑ์', 'นิทานก่อนนอน', 'เพลงกล่อมเด็ก', 'สมุดภาพระบายสี'],
+        correctIndex: 0,
+        explain: 'สารานุกรมและพิพิธภัณฑ์ผ่านการตรวจสอบจากผู้เชี่ยวชาญ จึงน่าเชื่อถือกว่าเรื่องแต่ง'
+      },
+      // ด่าน 2
+      5: {
+        id: 5, skill: 'sources',
+        q: 'อุปกรณ์ใดเหมาะสำหรับใช้ "บันทึกภาพ" ลักษณะใบไม้ในสวนโรงเรียนมากที่สุด?',
+        choices: ['กล้องถ่ายรูปหรือแท็บเล็ต', 'นาฬิกาจับเวลา', 'เครื่องชั่งน้ำหนัก', 'ไม้บรรทัด'],
+        correctIndex: 0,
+        explain: 'กล้องถ่ายรูปและแท็บเล็ตช่วยเก็บภาพจริงของใบไม้ไว้ดูรายละเอียดย้อนหลังได้ชัดเจน'
+      },
+      6: {
+        id: 6, skill: 'collection',
+        q: 'การใช้ "แบบสอบถาม" มีข้อดีอย่างไรในการรวบรวมข้อมูล?',
+        choices: ['เก็บคำตอบจากหลายคนได้เป็นระเบียบ', 'ใช้แทนเครื่องคิดเลขได้', 'ทำให้ไม่ต้องอ่านหนังสือ', 'ใช้ตกแต่งห้องเรียน'],
+        correctIndex: 0,
+        explain: 'แบบสอบถามช่วยให้ถามคำถามเดียวกันกับหลายคนและสรุปคำตอบเปรียบเทียบกันได้ง่าย'
+      },
+      7: {
+        id: 7, skill: 'sources',
+        q: 'ข้อมูลจากหนังสือพิมพ์ เว็บไซต์ข่าว หรือหนังสือเรียนที่ผู้อื่นรวบรวมไว้แล้ว คือข้อมูลประเภทใด?',
+        choices: ['ข้อมูลทุติยภูมิ', 'ข้อมูลปฐมภูมิ', 'ข้อมูลสมมติ', 'ข้อมูลส่วนตัว'],
+        correctIndex: 0,
+        explain: 'ข้อมูลทุติยภูมิคือข้อมูลที่เราไม่ได้เก็บเองโดยตรง แต่ศึกษาจากแหล่งที่ผู้อื่นรวบรวมไว้แล้ว'
+      },
+      8: {
+        id: 8, skill: 'accuracy',
+        q: 'ก่อนออกไปรวบรวมข้อมูลนอกห้องเรียน สิ่งแรกที่ควรทำคืออะไร?',
+        choices: ['กำหนดหัวข้อและสิ่งที่ต้องการรู้ให้ชัดเจน', 'วิ่งเล่นรอบสนาม', 'ทายคำตอบล่วงหน้า', 'เก็บกระเป๋ากลับบ้าน'],
+        correctIndex: 0,
+        explain: 'การวางแผนและกำหนดเป้าหมายก่อนทำให้เก็บข้อมูลได้ครบถ้วนและไม่หลงประเด็น'
+      },
+      // ด่าน 3
+      9: {
+        id: 9, skill: 'presentation',
+        q: 'เมื่อถามชื่อผลไม้ที่เพื่อนชอบครบทุกคนแล้ว ขั้นตอนต่อไปควรทำอะไรเพื่อให้ดูง่ายขึ้น?',
+        choices: ['จัดกลุ่มและนับจำนวนแต่ละชนิด', 'เขียนติดกันเป็นบรรทัดยาว', 'ทิ้งกระดาษคำตอบบางแผ่น', 'เดาจำนวนเพิ่มเอง'],
+        correctIndex: 0,
+        explain: 'การจัดกลุ่มและนับจำนวนช่วยสรุปข้อมูลดิบให้เห็นภาพรวมชัดเจนยิ่งขึ้น'
+      },
+      10: {
+        id: 10, skill: 'presentation',
+        q: 'ถ้าต้องการเปรียบเทียบจำนวนเพื่อนที่ชอบกินแอปเปิล กล้วย และส้ม ควรนำเสนอแบบใดดีที่สุด?',
+        choices: ['แผนภูมิรูปภาพหรือแผนภูมิแท่ง', 'เขียนเป็นนิทานยาวๆ', 'ร้องเป็นเพลง', 'วาดรูปก้อนเมฆ'],
+        correctIndex: 0,
+        explain: 'แผนภูมิรูปภาพและแผนภูมิแท่งช่วยให้เปรียบเทียบว่าสิ่งใดมากหรือน้อยกว่ากันได้ทันที'
+      },
+      11: {
+        id: 11, skill: 'accuracy',
+        q: 'ข้อใดคือ "ข้อมูลส่วนตัว" ที่ไม่ควรเปิดเผยให้คนแปลกหน้าบนอินเทอร์เน็ต?',
+        choices: ['เบอร์โทรศัพท์และที่อยู่บ้าน', 'สีที่ชอบ', 'ผลไม้ที่ชอบกิน', 'สัตว์ที่น่ารักที่สุด'],
+        correctIndex: 0,
+        explain: 'เบอร์โทรศัพท์และที่อยู่บ้านเป็นข้อมูลสำคัญที่อาจก่ออันตรายหากคนแปลกหน้ารู้'
+      },
+      12: {
+        id: 12, skill: 'accuracy',
+        q: 'ข้อมูลที่ดีและนำมาใช้งานได้จริงควรมีลักษณะอย่างไร?',
+        choices: ['ถูกต้อง ตรงความจริง และเชื่อถือได้', 'เพื่อนเล่าต่อกันมาแบบไม่แน่ใจ', 'แต่งขึ้นมาเองให้สนุก', 'เก่ามากจนไม่ตรงปัจจุบัน'],
+        correctIndex: 0,
+        explain: 'ข้อมูลที่มีคุณภาพต้องถูกต้องเป็นความจริง ทันสมัย และมาจากแหล่งที่น่าเชื่อถือ'
+      }
+    };
+
+    // 3 Levels (y coordinates measured from bottom, GROUND_Y = 56)
+    const LEVELS = [
+      {
+        id: 1,
+        name: 'ทุ่งหญ้าแห่งการสังเกต',
+        theme: {
+          sky: 'linear-gradient(180deg, #3b9dff 0%, #99d6ff 100%)',
+          hill: '#4ade80',
+          hillDark: '#22c55e',
+          groundTop: '#22c55e',
+          groundBody: '#c26b2d',
+          platformBg: '#d97706',
+          platformBorder: '#92400e'
+        },
+        platforms: [
+          { x: 380, y: 148, w: 150, h: 24 },
+          { x: 880, y: 152, w: 180, h: 24 },
+          { x: 1130, y: 238, w: 140, h: 24 },
+          { x: 1600, y: 150, w: 160, h: 24 }
+        ],
+        pipes: [
+          { x: 640, w: 62, h: 66 },
+          { x: 1420, w: 62, h: 70 }
+        ],
+        mushrooms: [
+          { num: 1, qId: 1, x: 430, y: 180 },
+          { num: 2, qId: 2, x: 945, y: 184 },
+          { num: 3, qId: 3, x: 1655, y: 182 },
+          { num: 4, qId: 4, x: 1960, y: 66 }
+        ],
+        x10: { x: 1172, y: 274 },
+        coins: [
+          { x: 250, y: 120 }, { x: 295, y: 145 }, { x: 340, y: 165 },
+          { x: 610, y: 135 }, { x: 655, y: 165 }, { x: 700, y: 135 },
+          { x: 1090, y: 215 }, { x: 1295, y: 215 },
+          { x: 1810, y: 130 }, { x: 1860, y: 130 }
+        ],
+        goombas: [
+          { x: 760, minX: 715, maxX: 980, speed: 65 }
+        ],
+        finishX: 2190
+      },
+      {
+        id: 2,
+        name: 'ป่าแห่งเครื่องมือและแหล่งข้อมูล',
+        theme: {
+          sky: 'linear-gradient(180deg, #f59e0b 0%, #fde68a 60%, #fef3c7 100%)',
+          hill: '#15803d',
+          hillDark: '#166534',
+          groundTop: '#16a34a',
+          groundBody: '#854d0e',
+          platformBg: '#a16207',
+          platformBorder: '#713f12'
+        },
+        platforms: [
+          { x: 310, y: 146, w: 150, h: 24 },
+          { x: 540, y: 228, w: 150, h: 24 },
+          { x: 960, y: 152, w: 180, h: 24 },
+          { x: 1210, y: 236, w: 160, h: 24 },
+          { x: 1560, y: 148, w: 170, h: 24 },
+          { x: 1810, y: 226, w: 150, h: 24 }
+        ],
+        pipes: [
+          { x: 780, w: 62, h: 70 },
+          { x: 1440, w: 62, h: 68 }
+        ],
+        mushrooms: [
+          { num: 1, qId: 5, x: 590, y: 260 },
+          { num: 2, qId: 6, x: 1025, y: 184 },
+          { num: 3, qId: 7, x: 1620, y: 180 },
+          { num: 4, qId: 8, x: 1860, y: 258 }
+        ],
+        x10: { x: 1262, y: 272 },
+        coins: [
+          { x: 260, y: 120 }, { x: 300, y: 180 }, { x: 480, y: 215 },
+          { x: 750, y: 145 }, { x: 795, y: 175 }, { x: 840, y: 145 },
+          { x: 1150, y: 210 }, { x: 1425, y: 148 }, { x: 1470, y: 170 }, { x: 1995, y: 150 }
+        ],
+        goombas: [
+          { x: 520, minX: 430, maxX: 740, speed: 75 },
+          { x: 1620, minX: 1520, maxX: 1880, speed: 80 }
+        ],
+        finishX: 2190
+      },
+      {
+        id: 3,
+        name: 'ปราสาทแห่งการจัดกลุ่มและนำเสนอ',
+        theme: {
+          sky: 'linear-gradient(180deg, #7c3aed 0%, #f472b6 58%, #fed7aa 100%)',
+          hill: '#4c1d95',
+          hillDark: '#3b0764',
+          groundTop: '#a855f7',
+          groundBody: '#475569',
+          platformBg: '#64748b',
+          platformBorder: '#334155'
+        },
+        platforms: [
+          { x: 280, y: 148, w: 140, h: 24 },
+          { x: 500, y: 230, w: 150, h: 24 },
+          { x: 890, y: 150, w: 160, h: 24 },
+          { x: 1110, y: 238, w: 170, h: 24 },
+          { x: 1480, y: 152, w: 150, h: 24 },
+          { x: 1730, y: 230, w: 160, h: 24 }
+        ],
+        pipes: [
+          { x: 720, w: 62, h: 72 },
+          { x: 1350, w: 62, h: 72 },
+          { x: 1960, w: 62, h: 66 }
+        ],
+        mushrooms: [
+          { num: 1, qId: 9, x: 550, y: 262 },
+          { num: 2, qId: 10, x: 945, y: 182 },
+          { num: 3, qId: 11, x: 1530, y: 184 },
+          { num: 4, qId: 12, x: 1785, y: 262 }
+        ],
+        x10: { x: 1170, y: 274 },
+        coins: [
+          { x: 230, y: 120 }, { x: 430, y: 210 }, { x: 690, y: 150 },
+          { x: 735, y: 180 }, { x: 780, y: 150 }, { x: 1070, y: 220 },
+          { x: 1330, y: 160 }, { x: 1375, y: 185 }, { x: 1670, y: 210 }, { x: 2040, y: 140 }
+        ],
+        goombas: [
+          { x: 490, minX: 380, maxX: 690, speed: 82 },
+          { x: 1590, minX: 1430, maxX: 1900, speed: 88 }
+        ],
+        finishX: 2190
+      }
+    ];
+
+    // =========================================================================
+    // 2. INLINE SVG GRAPHICS
+    // =========================================================================
+    function getMarioSVG(pose = 'idle') {
+      const legOffset = pose === 'walk1' ? -5 : (pose === 'walk2' ? 5 : 0);
+      const jumpLift = pose === 'jump' ? -4 : 0;
+      return `
+        <svg viewBox="0 0 64 72" class="w-full h-full overflow-visible">
+          <!-- Shoes / Legs -->
+          <ellipse cx="${22 + legOffset}" cy="${65 + jumpLift}" rx="8.5" ry="5" fill="#78350F"/>
+          <ellipse cx="${42 - legOffset}" cy="${65 - jumpLift}" rx="8.5" ry="5" fill="#78350F"/>
+          <rect x="${18 + legOffset}" y="47" width="11" height="16" rx="4" fill="#1D4ED8"/>
+          <rect x="${35 - legOffset}" y="47" width="11" height="16" rx="4" fill="#1D4ED8"/>
+          <!-- Arms -->
+          <rect x="9" y="${pose === 'jump' ? 28 : 36}" width="11" height="13" rx="5" fill="#E52521"/>
+          <rect x="44" y="${pose === 'jump' ? 26 : 36}" width="11" height="13" rx="5" fill="#E52521"/>
+          <circle cx="12" cy="${pose === 'jump' ? 27 : 49}" r="4.5" fill="white" stroke="#CBD5E1"/>
+          <circle cx="52" cy="${pose === 'jump' ? 25 : 49}" r="4.5" fill="white" stroke="#CBD5E1"/>
+          <!-- Body -->
+          <rect x="17" y="34" width="30" height="20" rx="6" fill="#2563EB"/>
+          <rect x="17" y="33" width="30" height="7" rx="3" fill="#E52521"/>
+          <rect x="21" y="33" width="5" height="9" fill="#2563EB"/>
+          <rect x="38" y="33" width="5" height="9" fill="#2563EB"/>
+          <circle cx="23.5" cy="41" r="2.7" fill="#FBD000"/>
+          <circle cx="40.5" cy="41" r="2.7" fill="#FBD000"/>
+          <!-- Head -->
+          <circle cx="32" cy="24" r="14" fill="#FED7AA"/>
+          <path d="M18 22C18 17 22 16 22 25C20 26 17 25 18 22Z" fill="#78350F"/>
+          <ellipse cx="28" cy="22" rx="2.4" ry="3.3" fill="#0F172A"/>
+          <ellipse cx="38" cy="22" rx="2.4" ry="3.3" fill="#0F172A"/>
+          <circle cx="29" cy="20.8" r="0.9" fill="white"/>
+          <circle cx="39" cy="20.8" r="0.9" fill="white"/>
+          <ellipse cx="34" cy="26" rx="4.4" ry="3.2" fill="#FDBA74"/>
+          <path d="M24 29C26 33 41 33 43 29C39 27.5 36 29 33.5 29C30 29 27 27.5 24 29Z" fill="#451A03"/>
+          <!-- Cap -->
+          <path d="M16 17C16 7 24 3 32 3C40 3 49 7 49 17H16Z" fill="#E52521"/>
+          <path d="M14 17C14 14 23 13 33 13C44 13 54 14.5 54 18C54 20 44 20 33 20C21 20 14 19 14 17Z" fill="#B91C1C"/>
+          <circle cx="33" cy="10.5" r="5.5" fill="white"/>
+          <path d="M29.8 13V8.2H31.3L33 11L34.7 8.2H36.2V13H34.8V10.4L33.4 12.6H32.6L31.2 10.4V13H29.8Z" fill="#E52521"/>
+        </svg>
+      `;
+    }
+
+    const SVG = {
+      mushroom: (num) => `
+        <svg viewBox="0 0 64 64" class="w-full h-full drop-shadow-md">
+          <path d="M20 34H44L47 53C47 56 43 59 32 59C21 59 17 56 17 53L20 34Z" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>
+          <ellipse cx="26.5" cy="46" rx="2.2" ry="3.4" fill="#1E293B"/>
+          <ellipse cx="37.5" cy="46" rx="2.2" ry="3.4" fill="#1E293B"/>
+          <circle cx="27.2" cy="44.8" r="0.9" fill="white"/>
+          <circle cx="38.2" cy="44.8" r="0.9" fill="white"/>
+          <path d="M29 50.5Q32 53.5 35 50.5" stroke="#78350F" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+          <path d="M7 36C7 16 19 6 32 6C45 6 57 16 57 36C57 39 48 41 32 41C16 41 7 39 7 36Z" fill="#EF4444" stroke="#991B1B" stroke-width="2"/>
+          <circle cx="15" cy="30" r="5" fill="white"/>
+          <circle cx="49" cy="30" r="5" fill="white"/>
+          <circle cx="32" cy="21" r="10.5" fill="#FBD000" stroke="#92400E" stroke-width="1.5"/>
+          <text x="32" y="26" text-anchor="middle" font-family="Fredoka, Kanit, sans-serif" font-weight="700" font-size="14" fill="#78350F">?</text>
+          <circle cx="52" cy="11" r="9.5" fill="#049CD8" stroke="white" stroke-width="2"/>
+          <text x="52" y="15" text-anchor="middle" font-family="Fredoka, Kanit, sans-serif" font-weight="700" font-size="11" fill="white">${num}</text>
+        </svg>
+      `,
+      x10: `
+        <svg viewBox="0 0 72 72" class="w-full h-full drop-shadow-lg">
+          <polygon points="36,2 44,16 60,12 56,28 70,36 56,44 60,60 44,56 36,70 28,56 12,60 16,44 2,36 16,28 12,12 28,16" fill="#FBD000" stroke="#B45309" stroke-width="2"/>
+          <circle cx="36" cy="36" r="23" fill="#E52521" stroke="#FEF08A" stroke-width="3"/>
+          <text x="36" y="26" text-anchor="middle" fill="#FEF08A" font-family="Fredoka, sans-serif" font-weight="700" font-size="7.5">SUPER</text>
+          <text x="36" y="34" text-anchor="middle" fill="white" font-family="Fredoka, sans-serif" font-weight="700" font-size="7.5">MARIO</text>
+          <text x="36" y="49" text-anchor="middle" fill="#FBD000" font-family="Fredoka, sans-serif" font-weight="700" font-size="15">×10</text>
+        </svg>
+      `,
+      coin: `
+        <svg viewBox="0 0 40 40" class="w-full h-full drop-shadow">
+          <ellipse cx="20" cy="20" rx="14" ry="16" fill="#FBD000" stroke="#B45309" stroke-width="2.5"/>
+          <ellipse cx="20" cy="20" rx="9" ry="11" fill="#FEF08A" opacity="0.5"/>
+          <rect x="18" y="12" width="4" height="16" rx="2" fill="#B45309"/>
+        </svg>
+      `,
+      goomba: `
+        <svg viewBox="0 0 56 56" class="w-full h-full drop-shadow">
+          <ellipse cx="18" cy="48" rx="8" ry="5" fill="#1E293B"/>
+          <ellipse cx="38" cy="48" rx="8" ry="5" fill="#1E293B"/>
+          <rect x="18" y="33" width="20" height="15" rx="6" fill="#FDE68A"/>
+          <path d="M8 34C8 14 19 8 28 8C37 8 48 14 48 34C48 38 40 39 28 39C16 39 8 38 8 34Z" fill="#92400E" stroke="#451A03" stroke-width="2"/>
+          <ellipse cx="22" cy="26" rx="3.5" ry="5" fill="white"/>
+          <ellipse cx="34" cy="26" rx="3.5" ry="5" fill="white"/>
+          <circle cx="22" cy="27" r="1.9" fill="#0F172A"/>
+          <circle cx="34" cy="27" r="1.9" fill="#0F172A"/>
+          <path d="M16 19L25 23" stroke="#451A03" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M40 19L31 23" stroke="#451A03" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M23 32Q28 35 33 32" stroke="#FEF3C7" stroke-width="2" fill="none" stroke-linecap="round"/>
+        </svg>
+      `,
+      startSign: `
+        <svg viewBox="0 0 70 80" class="w-full h-full">
+          <rect x="10" y="12" width="6" height="66" rx="3" fill="#78350F"/>
+          <circle cx="13" cy="10" r="5" fill="#FBD000"/>
+          <rect x="16" y="16" width="50" height="26" rx="6" fill="#16A34A" stroke="#14532D" stroke-width="2.5"/>
+          <text x="41" y="34" text-anchor="middle" fill="white" font-family="Fredoka, sans-serif" font-weight="700" font-size="13">START</text>
+        </svg>
+      `,
+      finishCastle: `
+        <svg viewBox="0 0 150 180" class="w-full h-full">
+          <!-- Flagpole -->
+          <rect x="18" y="12" width="6" height="166" rx="3" fill="#E2E8F0" stroke="#475569" stroke-width="1.5"/>
+          <circle cx="21" cy="10" r="6.5" fill="#FBD000" stroke="#B45309" stroke-width="1.5"/>
+          <rect x="24" y="20" width="44" height="26" rx="3" fill="#E52521" stroke="#7F1D1D" stroke-width="2"/>
+          <text x="46" y="37" text-anchor="middle" fill="#FBD000" font-family="Fredoka, sans-serif" font-weight="700" font-size="10">FINISH</text>
+          <!-- Castle -->
+          <rect x="74" y="88" width="70" height="90" fill="#CBD5E1" stroke="#475569" stroke-width="2.5"/>
+          <rect x="86" y="54" width="46" height="36" fill="#CBD5E1" stroke="#475569" stroke-width="2.5"/>
+          <!-- Battlements -->
+          <rect x="74" y="78" width="12" height="12" fill="#CBD5E1" stroke="#475569" stroke-width="2"/>
+          <rect x="132" y="78" width="12" height="12" fill="#CBD5E1" stroke="#475569" stroke-width="2"/>
+          <rect x="86" y="44" width="10" height="12" fill="#CBD5E1" stroke="#475569" stroke-width="2"/>
+          <rect x="104" y="44" width="10" height="12" fill="#CBD5E1" stroke="#475569" stroke-width="2"/>
+          <rect x="122" y="44" width="10" height="12" fill="#CBD5E1" stroke="#475569" stroke-width="2"/>
+          <!-- Door -->
+          <path d="M94 178V140C94 128 124 128 124 140V178H94Z" fill="#1E293B"/>
+        </svg>
+      `,
+      pipe: (w, h) => `
+        <svg viewBox="0 0 ${w} ${h}" class="w-full h-full" preserveAspectRatio="none">
+          <rect x="6" y="18" width="${w - 12}" height="${h - 18}" fill="#22C55E" stroke="#14532D" stroke-width="2.5"/>
+          <rect x="11" y="18" width="8" height="${h - 18}" fill="#86EFAC" opacity="0.7"/>
+          <rect x="${w - 17}" y="18" width="6" height="${h - 18}" fill="#15803D" opacity="0.5"/>
+          <rect x="1" y="1" width="${w - 2}" height="20" rx="4" fill="#22C55E" stroke="#14532D" stroke-width="2.5"/>
+          <rect x="7" y="4" width="10" height="14" fill="#86EFAC" opacity="0.75"/>
+        </svg>
+      `
+    };
+
+    // =========================================================================
+    // 3. SOUND ENGINE (Tone.js)
+    // =========================================================================
+    const Sound = {
+      enabled: true,
+      synth: null,
+
+      async ready() {
+        if (!this.enabled) return false;
+        try {
+          if (typeof Tone === 'undefined') return false;
+          if (Tone.context.state !== 'running') await Tone.start();
+          if (!this.synth) {
+            this.synth = new Tone.PolySynth(Tone.Synth, {
+              oscillator: { type: 'triangle' },
+              envelope: { attack: 0.01, decay: 0.12, sustain: 0.08, release: 0.14 }
+            }).toDestination();
+            this.synth.volume.value = -7;
+          }
+          return true;
+        } catch (e) {
+          return false;
+        }
+      },
+
+      async jump() {
+        if (!(await this.ready())) return;
+        try {
+          const t = Tone.now();
+          this.synth.triggerAttackRelease('C5', '16n', t);
+          this.synth.triggerAttackRelease('G5', '16n', t + 0.05);
+        } catch (e) {}
+      },
+      async coin() {
+        if (!(await this.ready())) return;
+        try {
+          const t = Tone.now();
+          this.synth.triggerAttackRelease('B5', '16n', t);
+          this.synth.triggerAttackRelease('E6', '10n', t + 0.06);
+        } catch (e) {}
+      },
+      async mushroom() {
+        if (!(await this.ready())) return;
+        try {
+          const t = Tone.now();
+          this.synth.triggerAttackRelease('E5', '16n', t);
+          this.synth.triggerAttackRelease('G5', '16n', t + 0.07);
+          this.synth.triggerAttackRelease('C6', '12n', t + 0.14);
+        } catch (e) {}
+      },
+      async correct() {
+        if (!(await this.ready())) return;
+        try {
+          const t = Tone.now();
+          this.synth.triggerAttackRelease('C5', '16n', t);
+          this.synth.triggerAttackRelease('E5', '16n', t + 0.07);
+          this.synth.triggerAttackRelease('G5', '16n', t + 0.14);
+          this.synth.triggerAttackRelease('C6', '8n', t + 0.21);
+        } catch (e) {}
+      },
+      async wrong() {
+        if (!(await this.ready())) return;
+        try {
+          const t = Tone.now();
+          this.synth.triggerAttackRelease('E4', '10n', t);
+          this.synth.triggerAttackRelease('D4', '8n', t + 0.12);
+        } catch (e) {}
+      },
+      async x10() {
+        if (!(await this.ready())) return;
+        try {
+          const t = Tone.now();
+          this.synth.triggerAttackRelease(['G5', 'B5', 'D6'], '8n', t);
+          this.synth.triggerAttackRelease(['C6', 'E6', 'G6'], '4n', t + 0.14);
+        } catch (e) {}
+      },
+      async boing() {
+        if (!(await this.ready())) return;
+        try {
+          const t = Tone.now();
+          this.synth.triggerAttackRelease('G3', '16n', t);
+          this.synth.triggerAttackRelease('D3', '12n', t + 0.07);
+        } catch (e) {}
+      },
+      async stomp() {
+        if (!(await this.ready())) return;
+        try {
+          const t = Tone.now();
+          this.synth.triggerAttackRelease('C4', '16n', t);
+          this.synth.triggerAttackRelease('G4', '16n', t + 0.05);
+        } catch (e) {}
+      },
+      async win() {
+        if (!(await this.ready())) return;
+        try {
+          const t = Tone.now();
+          [['C5', 0], ['E5', 0.1], ['G5', 0.2], ['C6', 0.32], ['G5', 0.45], ['C6', 0.58]]
+            .forEach(([n, dt]) => this.synth.triggerAttackRelease(n, '8n', t + dt));
+          this.synth.triggerAttackRelease(['C5', 'E5', 'G5', 'C6'], '2n', t + 0.72);
+        } catch (e) {}
+      }
+    };
+
+    // =========================================================================
+    // 4. STORAGE & GAME STATE
+    // =========================================================================
+    function defaultProgress() {
+      return {
+        studentName: '',
+        studentClass: '',
+        levels: LEVELS.reduce((acc, l) => {
+          acc[l.id] = {
+            cleared: false,
+            bestScore: 0,
+            bestStars: 0,
+            bestMushrooms: 0,
+            bestCorrect: 0,
+            gotX10: false,
+            bestTime: null
+          };
+          return acc;
+        }, {}),
+        skills: {
+          collection: { correct: 0, total: 0 },
+          sources: { correct: 0, total: 0 },
+          presentation: { correct: 0, total: 0 },
+          accuracy: { correct: 0, total: 0 }
+        },
+        wrongHistory: {} // key: qId -> { qId, chosenText, correctText, explain }
+      };
+    }
+
+    let progress = defaultProgress();
+
+    function loadProgress() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultProgress();
+        const p = JSON.parse(raw);
+        const base = defaultProgress();
+        base.studentName = p.studentName || '';
+        base.studentClass = p.studentClass || '';
+        if (p.levels) {
+          LEVELS.forEach(l => {
+            if (p.levels[l.id]) base.levels[l.id] = { ...base.levels[l.id], ...p.levels[l.id] };
+          });
+        }
+        if (p.skills) base.skills = { ...base.skills, ...p.skills };
+        if (p.wrongHistory) base.wrongHistory = p.wrongHistory;
+        return base;
+      } catch (e) {
+        return defaultProgress();
+      }
+    }
+
+    function saveProgress() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(progress)); } catch (e) {}
+    }
+
+    progress = loadProgress();
+
+    const input = { left: false, right: false, jump: false };
+
+    const game = {
+      levelIdx: 0,
+      started: false,
+      paused: false,
+      finished: false,
+      elapsedSec: 0,
+      score: 0,
+      coinsCollected: 0,
+      hasX10: false,
+      mushroomsAnswered: 0,
+      mushroomsCorrect: 0,
+      mario: { x: 90, y: GROUND_Y, vx: 0, vy: 0, onGround: true, facing: 1, invulnTimer: 0, animTimer: 0, pose: 'idle' },
+      camX: 0,
+      warnedFinish: false,
+      // Active clones for level
+      mushrooms: [],
+      coins: [],
+      goombas: [],
+      x10Taken: false,
+      activeQuizMushroom: null,
+      lastTime: 0
+    };
+
+    const el = (id) => document.getElementById(id);
+
+    function formatTime(sec) {
+      const m = Math.floor(sec / 60);
+      const s = Math.floor(sec % 60);
+      return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    }
+
+    function clearInputs() {
+      input.left = false;
+      input.right = false;
+      input.jump = false;
+    }
+
+    function showToast(msg, type = 'info') {
+      const colors = {
+        info: 'bg-sky-600 text-white border-sky-300',
+        warn: 'bg-amber-500 text-white border-amber-200',
+        error: 'bg-rose-600 text-white border-rose-300',
+        success: 'bg-emerald-600 text-white border-emerald-300'
+      };
+      const div = document.createElement('div');
+      div.className = `pointer-events-auto px-4 py-2 rounded-2xl border-2 shadow-xl text-sm font-bold transition-all duration-300 ${colors[type] || colors.info}`;
+      div.textContent = msg;
+      el('toast-container').appendChild(div);
+      setTimeout(() => {
+        div.style.opacity = '0';
+        setTimeout(() => div.remove(), 300);
+      }, 2400);
+    }
+
+    function spawnFloatingText(x, y, text, color = 'text-yellow-300') {
+      const span = document.createElement('div');
+      span.className = `absolute font-display font-extrabold text-lg sm:text-xl drop-shadow-[0_2px_2px_rgba(0,0,0,0.75)] anim-pop z-40 ${color}`;
+      span.style.left = `${x}px`;
+      span.style.bottom = `${y}px`;
+      span.textContent = text;
+      el('effects-layer').appendChild(span);
+      setTimeout(() => span.remove(), 950);
+    }
+
+    // =========================================================================
+    // 5. LEVEL SETUP & RENDERING
+    // =========================================================================
+    function renderLevelSelector() {
+      const wrap = el('level-selector');
+      wrap.innerHTML = LEVELS.map((lvl, idx) => {
+        const active = idx === game.levelIdx;
+        const rec = progress.levels[lvl.id];
+        const cls = active
+          ? 'bg-marioRed text-white border-red-700 shadow scale-105'
+          : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-300';
+        return `
+          <button data-lvl="${idx}" type="button" class="lvl-btn px-2.5 py-1 rounded-xl border-2 text-xs font-bold flex items-center gap-1 transition cursor-pointer ${cls}">
+            <span>ด่าน ${lvl.id}</span>
+            ${rec.cleared ? `<span class="text-marioYellow"><i class="fa-solid fa-star"></i>${rec.bestStars}</span>` : ''}
+          </button>
+        `;
+      }).join('');
+
+      wrap.querySelectorAll('.lvl-btn').forEach(btn => {
+        btn.addEventListener('click', () => loadLevel(Number(btn.dataset.lvl), false));
+      });
+    }
+
+    function buildWorldDOM(lvl) {
+      el('sky-layer').style.background = lvl.theme.sky;
+      el('world-level-pill').textContent = `ด่าน ${lvl.id}: ${lvl.name}`;
+
+      // Parallax clouds & hills
+      let pHtml = '';
+      for (let i = 0; i < 6; i++) {
+        pHtml += `
+          <svg class="absolute opacity-80" style="left:${i * 220 + 30}px; top:${24 + (i % 3) * 28}px; width:${95 + (i % 2) * 35}px" viewBox="0 0 120 55" fill="none">
+            <path d="M22 48H98C108 48 116 40 116 30C116 21 109 13 100 12C96 5 88 0 78 0C67 0 58 7 55 17C52 15 48 14 44 14C33 14 24 22 23 32C14 33 6 40 6 48H22Z" fill="white"/>
+          </svg>
+        `;
+      }
+      el('parallax-layer').innerHTML = pHtml;
+
+      // Ground & Scenery
+      let sHtml = `
+        <div class="absolute bottom-0 left-0 right-0 brick-ground" style="height:${GROUND_Y}px; background-color:${lvl.theme.groundBody}; border-top: 10px solid ${lvl.theme.groundTop};"></div>
+      `;
+      for (let hx = 120; hx < WORLD_W; hx += 420) {
+        sHtml += `<div class="absolute rounded-t-full opacity-40" style="left:${hx}px; bottom:${GROUND_Y}px; width:240px; height:95px; background:${lvl.theme.hill};"></div>`;
+        sHtml += `<div class="absolute rounded-t-full opacity-35" style="left:${hx + 160}px; bottom:${GROUND_Y}px; width:150px; height:62px; background:${lvl.theme.hillDark};"></div>`;
+      }
+      // Start Sign
+      sHtml += `<div class="absolute" style="left:28px; bottom:${GROUND_Y - 2}px; width:62px; height:72px;">${SVG.startSign}</div>`;
+      // Finish Flag + Castle
+      sHtml += `<div class="absolute" style="left:${lvl.finishX - 20}px; bottom:${GROUND_Y - 2}px; width:155px; height:185px;">${SVG.finishCastle}</div>`;
+      el('scenery-layer').innerHTML = sHtml;
+
+      // Floating Platforms & Pipes
+      let platHtml = '';
+      lvl.platforms.forEach(p => {
+        platHtml += `
+          <div class="absolute rounded-lg brick-ground shadow-md"
+            style="left:${p.x}px; bottom:${p.y}px; width:${p.w}px; height:${p.h}px; background-color:${lvl.theme.platformBg}; border:3px solid ${lvl.theme.platformBorder};">
+          </div>
+        `;
+      });
+      lvl.pipes.forEach(p => {
+        platHtml += `
+          <div class="absolute" style="left:${p.x}px; bottom:${GROUND_Y - 2}px; width:${p.w}px; height:${p.h}px;">
+            ${SVG.pipe(p.w, p.h)}
+          </div>
+        `;
+      });
+      el('platforms-layer').innerHTML = platHtml;
+    }
+
+    function renderEntities() {
+      const lvl = LEVELS[game.levelIdx];
+      let html = '';
+
+      // Mushrooms
+      game.mushrooms.forEach(m => {
+        if (m.collected) return;
+        html += `
+          <div class="absolute anim-bob" style="left:${m.x}px; bottom:${m.y}px; width:50px; height:50px;">
+            ${SVG.mushroom(m.num)}
+          </div>
+        `;
+      });
+
+      // x10 Logo
+      if (!game.x10Taken) {
+        html += `
+          <div class="absolute anim-bob anim-rainbow" style="left:${lvl.x10.x}px; bottom:${lvl.x10.y}px; width:58px; height:58px;">
+            ${SVG.x10}
+          </div>
+        `;
+      }
+
+      // Coins
+      game.coins.forEach(c => {
+        if (c.collected) return;
+        html += `
+          <div class="absolute anim-coin" style="left:${c.x}px; bottom:${c.y}px; width:28px; height:28px;">
+            ${SVG.coin}
+          </div>
+        `;
+      });
+
+      // Goombas
+      game.goombas.forEach(g => {
+        if (!g.alive) return;
+        html += `
+          <div data-goomba="${g.id}" class="absolute" style="left:${g.x}px; bottom:${GROUND_Y - 2}px; width:44px; height:44px;">
+            ${SVG.goomba}
+          </div>
+        `;
+      });
+
+      el('entities-layer').innerHTML = html;
+    }
+
+    function updateMarioVisual() {
+      const m = game.mario;
+      const actor = el('mario-actor');
+      actor.style.left = `${m.x}px`;
+      actor.style.bottom = `${m.y}px`;
+      actor.style.transform = `scaleX(${m.facing})`;
+      actor.className = `absolute z-20 will-change-transform ${game.hasX10 ? 'anim-rainbow' : ''} ${m.invulnTimer > 0 ? 'anim-invuln' : ''}`;
+      if (actor.dataset.pose !== m.pose) {
+        actor.innerHTML = getMarioSVG(m.pose);
+        actor.dataset.pose = m.pose;
+      }
+    }
+
+    function updateHUD() {
+      const lvl = LEVELS[game.levelIdx];
+      el('hud-level').textContent = `ด่าน ${lvl.id}/3`;
+      el('hud-mushrooms').textContent = `${game.mushroomsAnswered}/${lvl.mushrooms.length}`;
+      el('hud-score').textContent = game.score.toLocaleString('th-TH');
+      el('hud-coins').textContent = game.coinsCollected;
+      el('hud-timer').textContent = formatTime(game.elapsedSec);
+
+      if (game.hasX10) {
+        el('hud-x10').textContent = 'ใช้งานอยู่ ×10!';
+        el('hud-x10').className = 'font-display font-extrabold text-xs sm:text-sm text-marioRed';
+        el('hud-x10-box').className = 'bg-amber-300 rounded-xl py-1 px-1.5 border-2 border-amber-500 shadow-sm';
+      } else {
+        el('hud-x10').textContent = 'ยังไม่มี';
+        el('hud-x10').className = 'font-display font-bold text-sm sm:text-base text-slate-400';
+        el('hud-x10-box').className = 'bg-amber-50 rounded-xl py-1 px-1.5 border border-amber-200';
+      }
+    }
+
+    function loadLevel(idx, autoStart = false) {
+      game.levelIdx = idx;
+      const lvl = LEVELS[idx];
+      game.started = autoStart;
+      game.paused = false;
+      game.finished = false;
+      game.warnedFinish = false;
+      game.elapsedSec = 0;
+      game.score = 0;
+      game.coinsCollected = 0;
+      game.hasX10 = false;
+      game.x10Taken = false;
+      game.mushroomsAnswered = 0;
+      game.mushroomsCorrect = 0;
+      game.camX = 0;
+      game.activeQuizMushroom = null;
+      clearInputs();
+
+      game.mario = { x: 95, y: GROUND_Y, vx: 0, vy: 0, onGround: true, facing: 1, invulnTimer: 0, animTimer: 0, pose: 'idle' };
+      game.mushrooms = lvl.mushrooms.map(m => ({ ...m, collected: false }));
+      game.coins = lvl.coins.map(c => ({ ...c, collected: false }));
+      game.goombas = lvl.goombas.map((g, i) => ({ ...g, id: i, dir: 1, alive: true }));
+
+      el('effects-layer').innerHTML = '';
+      el('start-overlay-title').textContent = `ด่าน ${lvl.id}: ${lvl.name}`;
+      el('start-overlay').classList.toggle('hidden', autoStart);
+      el('world').style.transform = 'translateX(0px)';
+
+      renderLevelSelector();
+      buildWorldDOM(lvl);
+      renderEntities();
+      updateMarioVisual();
+      updateHUD();
+    }
+
+    // =========================================================================
+    // 6. COLLISION & PHYSICS LOOP
+    // =========================================================================
+    function rectsOverlap(a, b) {
+      return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+    }
+
+    function getSolidPlatforms(lvl) {
+      const solids = lvl.platforms.map(p => ({ x: p.x, y: p.y, w: p.w, h: p.h }));
+      lvl.pipes.forEach(p => solids.push({ x: p.x, y: GROUND_Y, w: p.w, h: p.h }));
+      return solids;
+    }
+
+    function updatePhysics(dt) {
+      if (!game.started || game.paused || game.finished) return;
+
+      const lvl = LEVELS[game.levelIdx];
+      const m = game.mario;
+      game.elapsedSec += dt;
+
+      if (m.invulnTimer > 0) m.invulnTimer = Math.max(0, m.invulnTimer - dt);
+
+      // Horizontal Movement
+      if (input.left && !input.right) {
+        m.vx = -RUN_SPEED;
+        m.facing = -1;
+      } else if (input.right && !input.left) {
+        m.vx = RUN_SPEED;
+        m.facing = 1;
+      } else {
+        m.vx = 0;
+      }
+
+      // Jump
+      if (input.jump && m.onGround) {
+        m.vy = JUMP_VEL;
+        m.onGround = false;
+        Sound.jump();
+      }
+
+      // Apply gravity
+      m.vy -= GRAVITY * dt;
+
+      const solids = getSolidPlatforms(lvl);
+
+      // Move X + resolve pipe horizontal collision
+      m.x += m.vx * dt;
+      m.x = Math.max(8, Math.min(WORLD_W - PLAYER_W - 8, m.x));
+      lvl.pipes.forEach(p => {
+        const pipeRect = { x: p.x, y: GROUND_Y, w: p.w, h: p.h };
+        const mRect = { x: m.x, y: m.y, w: PLAYER_W, h: PLAYER_H };
+        if (rectsOverlap(mRect, pipeRect)) {
+          if (m.vx > 0 && m.y < pipeRect.y + pipeRect.h - 10) m.x = pipeRect.x - PLAYER_W;
+          else if (m.vx < 0 && m.y < pipeRect.y + pipeRect.h - 10) m.x = pipeRect.x + pipeRect.w;
+        }
+      });
+
+      // Move Y + resolve landing
+      const prevY = m.y;
+      m.y += m.vy * dt;
+      m.onGround = false;
+
+      if (m.y <= GROUND_Y) {
+        m.y = GROUND_Y;
+        m.vy = 0;
+        m.onGround = true;
+      } else if (m.vy <= 0) {
+        solids.forEach(s => {
+          const horizOverlap = m.x + PLAYER_W - 8 > s.x && m.x + 8 < s.x + s.w;
+          if (horizOverlap && prevY >= s.y + s.h - 6 && m.y <= s.y + s.h) {
+            m.y = s.y + s.h;
+            m.vy = 0;
+            m.onGround = true;
+          }
+        });
+      }
+
+      // Mario Pose Animation
+      if (!m.onGround) {
+        m.pose = 'jump';
+      } else if (Math.abs(m.vx) > 10) {
+        m.animTimer += dt;
+        m.pose = Math.floor(m.animTimer * 10) % 2 === 0 ? 'walk1' : 'walk2';
+      } else {
+        m.pose = 'idle';
+      }
+
+      const mRect = { x: m.x + 6, y: m.y, w: PLAYER_W - 12, h: PLAYER_H - 4 };
+
+      // Coins collision
+      let dirtyEntities = false;
+      game.coins.forEach(c => {
+        if (c.collected) return;
+        if (rectsOverlap(mRect, { x: c.x, y: c.y, w: 28, h: 28 })) {
+          c.collected = true;
+          game.coinsCollected += 1;
+          game.score += 10;
+          Sound.coin();
+          spawnFloatingText(c.x + 14, c.y + 30, '+10', 'text-yellow-300');
+          dirtyEntities = true;
+        }
+      });
+
+      // x10 Logo collision
+      if (!game.x10Taken && rectsOverlap(mRect, { x: lvl.x10.x, y: lvl.x10.y, w: 58, h: 58 })) {
+        game.x10Taken = true;
+        game.hasX10 = true;
+        game.score += 50;
+        Sound.x10();
+        spawnFloatingText(lvl.x10.x + 28, lvl.x10.y + 62, '×10 เปิดใช้งาน!', 'text-amber-300');
+        showToast('เย้! เก็บโลโก้ SUPER MARIO ×10 แล้ว ตอบถูกได้โบนัสพิเศษ!', 'success');
+        if (typeof confetti === 'function') confetti({ particleCount: 55, spread: 70, origin: { y: 0.55 } });
+        dirtyEntities = true;
+      }
+
+      // Goombas update & collision
+      game.goombas.forEach(g => {
+        if (!g.alive) return;
+        g.x += g.dir * g.speed * dt;
+        if (g.x <= g.minX) { g.x = g.minX; g.dir = 1; }
+        if (g.x >= g.maxX) { g.x = g.maxX; g.dir = -1; }
+
+        const gEl = document.querySelector(`[data-goomba="${g.id}"]`);
+        if (gEl) gEl.style.left = `${g.x}px`;
+
+        const gRect = { x: g.x + 4, y: GROUND_Y, w: 36, h: 38 };
+        if (rectsOverlap(mRect, gRect)) {
+          // Stomp from above
+          if (m.vy < -40 && m.y >= GROUND_Y + 18) {
+            g.alive = false;
+            m.vy = 480;
+            game.score += 50;
+            Sound.stomp();
+            spawnFloatingText(g.x + 20, GROUND_Y + 46, '+50!', 'text-emerald-300');
+            dirtyEntities = true;
+          } else if (m.invulnTimer <= 0) {
+            // Friendly bounce back (no game over)
+            m.vy = 390;
+            m.x = Math.max(8, m.x + (m.x < g.x ? -38 : 38));
+            m.invulnTimer = 1.2;
+            Sound.boing();
+            spawnFloatingText(m.x + 24, m.y + 52, 'โบอิ้ง!', 'text-rose-300');
+          }
+        }
+      });
+
+      // Question Mushrooms collision
+      for (const sh of game.mushrooms) {
+        if (sh.collected) continue;
+        if (rectsOverlap(mRect, { x: sh.x, y: sh.y, w: 50, h: 50 })) {
+          openQuizModal(sh);
+          break;
+        }
+      }
+
+      if (dirtyEntities) renderEntities();
+
+      // Finish Flag check
+      if (m.x + PLAYER_W >= lvl.finishX) {
+        const remaining = game.mushrooms.filter(sh => !sh.collected).length;
+        if (remaining > 0 && !game.warnedFinish) {
+          game.paused = true;
+          game.warnedFinish = true;
+          clearInputs();
+          el('finish-warn-text').textContent = `เหลือเห็ดคำถามอีก ${remaining} ชิ้น! ต้องการกลับไปเก็บให้ครบหรือเข้าเส้นชัยเลย?`;
+          el('finish-warn-modal').classList.remove('hidden');
+          el('finish-warn-modal').classList.add('flex');
+          return;
+        } else if (remaining === 0) {
+          finishLevel();
+        }
+      }
+
+      // Smooth Camera Follow
+      const vpW = el('viewport').clientWidth || 800;
+      const targetCam = Math.max(0, Math.min(WORLD_W - vpW, m.x - vpW * 0.35));
+      game.camX += (targetCam - game.camX) * Math.min(1, dt * 8);
+      el('world').style.transform = `translateX(${-game.camX}px)`;
+
+      updateMarioVisual();
+      updateHUD();
+    }
+
+    function gameLoop(ts) {
+      if (!game.lastTime) game.lastTime = ts;
+      const dt = Math.min((ts - game.lastTime) / 1000, 0.05);
+      game.lastTime = ts;
+      updatePhysics(dt);
+      requestAnimationFrame(gameLoop);
+    }
+
+    // =========================================================================
+    // 7. QUIZ MODAL LOGIC (WITH SAFE CHOICE SHUFFLING)
+    // =========================================================================
+    function openQuizModal(mushroom) {
+      game.paused = true;
+      game.activeQuizMushroom = mushroom;
+      clearInputs();
+      Sound.mushroom();
+
+      const qObj = QUESTIONS[mushroom.qId];
+      const skillMeta = SKILL_LABELS[qObj.skill];
+
+      el('quiz-mushroom-badge').textContent = `🍄 เห็ดคำถามชิ้นที่ ${mushroom.num}/4`;
+      el('quiz-skill-badge').textContent = `หมวด: ${skillMeta.name}`;
+      el('quiz-skill-badge').className = `inline-flex items-center gap-1 font-bold text-xs px-3 py-1 rounded-full ${skillMeta.badge}`;
+      el('quiz-question-text').textContent = qObj.q;
+
+      // Hide feedback & continue button
+      el('quiz-feedback').classList.add('hidden');
+      el('btn-quiz-continue').classList.add('hidden');
+
+      // Shuffle choices safely
+      const thaiLetters = ['ก', 'ข', 'ค', 'ง'];
+      const indexed = qObj.choices.map((text, idx) => ({ text, isCorrect: idx === qObj.correctIndex }));
+      for (let i = indexed.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [indexed[i], indexed[j]] = [indexed[j], indexed[i]];
+      }
+
+      const choicesWrap = el('quiz-choices');
+      choicesWrap.innerHTML = indexed.map((c, idx) => `
+        <button type="button" data-idx="${idx}" data-correct="${c.isCorrect}"
+          class="quiz-choice w-full text-left px-4 py-3 rounded-2xl border-2 border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-marioBlue transition font-medium text-sm sm:text-base flex items-center gap-3 cursor-pointer">
+          <span class="w-8 h-8 rounded-xl bg-marioBlue text-white font-bold flex items-center justify-center shrink-0">${thaiLetters[idx]}</span>
+          <span>${c.text}</span>
+        </button>
+      `).join('');
+
+      choicesWrap.querySelectorAll('.quiz-choice').forEach(btn => {
+        btn.addEventListener('click', () => handleAnswer(btn, qObj, indexed));
+      });
+
+      const modal = el('quiz-modal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function handleAnswer(selectedBtn, qObj, shuffledChoices) {
+      const buttons = el('quiz-choices').querySelectorAll('.quiz-choice');
+      buttons.forEach(b => b.disabled = true);
+
+      const isCorrect = selectedBtn.dataset.correct === 'true';
+      const chosenText = shuffledChoices[Number(selectedBtn.dataset.idx)].text;
+      const correctText = qObj.choices[qObj.correctIndex];
+
+      // Mark mushroom collected
+      game.activeQuizMushroom.collected = true;
+      game.mushroomsAnswered += 1;
+
+      // Record skill stats
+      if (!progress.skills[qObj.skill]) progress.skills[qObj.skill] = { correct: 0, total: 0 };
+      progress.skills[qObj.skill].total += 1;
+
+      const fb = el('quiz-feedback');
+      const fbTitle = el('quiz-feedback-title');
+      const fbDesc = el('quiz-feedback-desc');
+      fb.classList.remove('hidden');
+
+      if (isCorrect) {
+        game.mushroomsCorrect += 1;
+        progress.skills[qObj.skill].correct += 1;
+        const pts = game.hasX10 ? 1000 : 100;
+        game.score += pts;
+
+        selectedBtn.className = 'quiz-choice w-full text-left px-4 py-3 rounded-2xl border-2 border-emerald-600 bg-emerald-100 text-emerald-900 font-bold text-sm sm:text-base flex items-center gap-3';
+        fb.className = 'rounded-2xl p-3.5 mb-4 border-2 bg-emerald-50 border-emerald-300';
+        fbTitle.className = 'font-display text-lg font-extrabold text-emerald-700 mb-1';
+        fbTitle.textContent = game.hasX10
+          ? `🎉 ถูกต้อง! รับโบนัสพิเศษ ×10 (+${pts.toLocaleString('th-TH')} คะแนน)`
+          : '🎉 ถูกต้องนะคร้าบ! (+100 คะแนน)';
+        fbDesc.textContent = qObj.explain;
+        el('btn-quiz-continue').textContent = 'วิ่งต่อเลย!';
+        Sound.correct();
+        if (typeof confetti === 'function') confetti({ particleCount: 45, spread: 60, origin: { y: 0.65 } });
+        // Remove from wrongHistory if previously missed and now answered right
+        delete progress.wrongHistory[qObj.id];
+      } else {
+        game.score += 20;
+        selectedBtn.className = 'quiz-choice w-full text-left px-4 py-3 rounded-2xl border-2 border-rose-500 bg-rose-100 text-rose-900 font-bold text-sm sm:text-base flex items-center gap-3';
+        buttons.forEach(b => {
+          if (b.dataset.correct === 'true') {
+            b.className = 'quiz-choice w-full text-left px-4 py-3 rounded-2xl border-2 border-emerald-600 bg-emerald-100 text-emerald-900 font-bold text-sm sm:text-base flex items-center gap-3';
+          }
+        });
+        fb.className = 'rounded-2xl p-3.5 mb-4 border-2 bg-amber-50 border-amber-300';
+        fbTitle.className = 'font-display text-lg font-extrabold text-amber-700 mb-1';
+        fbTitle.textContent = '💡 ไม่เป็นไรนะ! ได้คะแนนความพยายาม +20';
+        fbDesc.innerHTML = `คำตอบที่ถูกต้องคือ <strong>"${correctText}"</strong> — ${qObj.explain}`;
+        el('btn-quiz-continue').textContent = 'เข้าใจแล้ว ไปต่อเลย!';
+        Sound.wrong();
+
+        // Save to wrongHistory for review
+        progress.wrongHistory[qObj.id] = {
+          qId: qObj.id,
+          q: qObj.q,
+          chosenText,
+          correctText,
+          explain: qObj.explain
+        };
+      }
+
+      saveProgress();
+      renderEntities();
+      updateHUD();
+      el('btn-quiz-continue').classList.remove('hidden');
+    }
+
+    // =========================================================================
+    // 8. FINISH LEVEL & PROGRESS REPORT
+    // =========================================================================
+    function finishLevel() {
+      game.finished = true;
+      game.paused = true;
+      clearInputs();
+
+      const lvl = LEVELS[game.levelIdx];
+      const totalMush = lvl.mushrooms.length;
+      const pctCorrect = game.mushroomsCorrect / totalMush;
+
+      let stars = 1;
+      if (game.mushroomsAnswered === totalMush && pctCorrect >= 0.75) stars = 3;
+      else if (pctCorrect >= 0.5) stars = 2;
+
+      // Save best stats
+      const rec = progress.levels[lvl.id];
+      rec.cleared = true;
+      if (game.score > rec.bestScore) rec.bestScore = game.score;
+      if (stars > rec.bestStars) rec.bestStars = stars;
+      if (game.mushroomsAnswered > rec.bestMushrooms) rec.bestMushrooms = game.mushroomsAnswered;
+      if (game.mushroomsCorrect > rec.bestCorrect) rec.bestCorrect = game.mushroomsCorrect;
+      if (game.hasX10) rec.gotX10 = true;
+      if (rec.bestTime === null || game.elapsedSec < rec.bestTime) rec.bestTime = game.elapsedSec;
+      saveProgress();
+      renderLevelSelector();
+
+      Sound.win();
+      if (typeof confetti === 'function') {
+        confetti({ particleCount: 120, spread: 80, origin: { y: 0.55 } });
+        setTimeout(() => confetti({ particleCount: 70, angle: 60, spread: 55, origin: { x: 0 } }), 250);
+        setTimeout(() => confetti({ particleCount: 70, angle: 120, spread: 55, origin: { x: 1 } }), 400);
+      }
+
+      el('win-title').textContent = stars === 3 ? 'สุดยอดนักรวบรวมข้อมูล!' : (stars === 2 ? 'เก่งมากๆ เลย!' : 'ผ่านด่านสำเร็จ!');
+      el('win-level-name').textContent = `ด่าน ${lvl.id}: ${lvl.name}`;
+      el('win-score').textContent = game.score.toLocaleString('th-TH');
+      el('win-mush').textContent = `${game.mushroomsAnswered}/${totalMush}`;
+      el('win-correct').textContent = `${game.mushroomsCorrect}/${totalMush}`;
+      el('win-x10').textContent = game.hasX10 ? 'ได้รับ ×10!' : 'ไม่ได้เก็บ';
+      el('win-coins').textContent = game.coinsCollected;
+      el('win-time').textContent = formatTime(game.elapsedSec);
+
+      el('win-stars').innerHTML = [1, 2, 3].map(i =>
+        `<i class="fa-solid fa-star text-4xl sm:text-5xl star-pop ${i <= stars ? 'text-marioYellow drop-shadow' : 'text-slate-200'}" style="animation-delay:${i * 140}ms"></i>`
+      ).join('');
+
+      el('btn-win-next').innerHTML = game.levelIdx < LEVELS.length - 1
+        ? 'ไปด่านถัดไป <i class="fa-solid fa-forward-step ml-1"></i>'
+        : 'ดูรายงานความก้าวหน้า <i class="fa-solid fa-chart-column ml-1"></i>';
+
+      el('win-modal').classList.remove('hidden');
+      el('win-modal').classList.add('flex');
+    }
+
+    function openReportModal() {
+      game.paused = true;
+      clearInputs();
+
+      el('student-name').value = progress.studentName || '';
+      el('student-class').value = progress.studentClass || '';
+      el('report-date').textContent = new Date().toLocaleDateString('th-TH', { year: 'numeric', month: 'long', day: 'numeric' });
+
+      let cleared = 0, totalStars = 0, totalScore = 0;
+      LEVELS.forEach(l => {
+        const r = progress.levels[l.id];
+        if (r.cleared) cleared++;
+        totalStars += r.bestStars || 0;
+        totalScore += r.bestScore || 0;
+      });
+      el('report-cleared').textContent = `${cleared}/3`;
+      el('report-stars').textContent = `${totalStars}/9`;
+      el('report-total-score').textContent = totalScore.toLocaleString('th-TH');
+
+      // Badge
+      let badge = { icon: '🌱', title: 'Beginner Camper', sub: 'นักสำรวจฝึกหัด' };
+      if (totalStars >= 8 && cleared === 3) badge = { icon: '👑', title: 'Master Mario Data Hunter', sub: 'สุดยอดนักล่าข้อมูลมาริโอ้' };
+      else if (totalStars >= 5 || cleared >= 2) badge = { icon: '🍄', title: 'Super Mushroom Scholar', sub: 'นักปราชญ์เห็ดคำถาม' };
+      else if (cleared >= 1) badge = { icon: '⭐', title: 'Junior Data Explorer', sub: 'นักสำรวจข้อมูลดาวรุ่ง' };
+      el('report-badge-icon').textContent = badge.icon;
+      el('report-badge-title').textContent = badge.title;
+      el('report-badge-sub').textContent = badge.sub;
+
+      // 3 Skills %
+      const sCol = progress.skills.collection;
+      const sSrc = progress.skills.sources;
+      const sPreTotal = progress.skills.presentation.total + progress.skills.accuracy.total;
+      const sPreCorrect = progress.skills.presentation.correct + progress.skills.accuracy.correct;
+
+      const pctCol = sCol.total > 0 ? Math.round((sCol.correct / sCol.total) * 100) : 0;
+      const pctSrc = sSrc.total > 0 ? Math.round((sSrc.correct / sSrc.total) * 100) : 0;
+      const pctPre = sPreTotal > 0 ? Math.round((sPreCorrect / sPreTotal) * 100) : 0;
+
+      el('skill-col-pct').textContent = `${pctCol}%`; el('skill-col-bar').style.width = `${pctCol}%`;
+      el('skill-src-pct').textContent = `${pctSrc}%`; el('skill-src-bar').style.width = `${pctSrc}%`;
+      el('skill-pre-pct').textContent = `${pctPre}%`; el('skill-pre-bar').style.width = `${pctPre}%`;
+
+      // Table
+      el('report-table-body').innerHTML = LEVELS.map(l => {
+        const r = progress.levels[l.id];
+        const starsHtml = [1, 2, 3].map(i => `<i class="fa-solid fa-star text-xs ${i <= r.bestStars ? 'text-marioYellow' : 'text-slate-200'}"></i>`).join('');
+        return `
+          <tr>
+            <td class="px-3 py-2 font-semibold text-slate-800">ด่าน ${l.id}: ${l.name}</td>
+            <td class="px-2 py-2 text-center">${r.bestMushrooms}/4</td>
+            <td class="px-2 py-2 text-center text-emerald-700 font-semibold">${r.bestCorrect}/4</td>
+            <td class="px-2 py-2 text-center">${r.gotX10 ? '<span class="text-amber-600 font-bold">×10</span>' : '—'}</td>
+            <td class="px-2 py-2 text-center font-bold text-marioBlue">${r.bestScore.toLocaleString('th-TH')}</td>
+            <td class="px-2 py-2 text-center">${r.bestTime !== null ? formatTime(r.bestTime) : '—'}</td>
+            <td class="px-2 py-2 text-center whitespace-nowrap">${starsHtml}</td>
+          </tr>
+        `;
+      }).join('');
+
+      // Wrong History
+      const wrongs = Object.values(progress.wrongHistory);
+      if (wrongs.length === 0) {
+        el('report-wrong-list').innerHTML = `
+          <div class="bg-emerald-50 border border-emerald-200 rounded-2xl p-3 text-sm text-emerald-800 text-center">
+            <i class="fa-solid fa-circle-check mr-1"></i> ยังไม่มีข้อที่ตอบผิดเลย เก่งมากจ้า!
+          </div>
+        `;
+      } else {
+        el('report-wrong-list').innerHTML = wrongs.map(w => `
+          <div class="bg-rose-50 border border-rose-200 rounded-2xl p-3 text-xs sm:text-sm">
+            <div class="font-bold text-slate-800 mb-1">${w.q}</div>
+            <div class="text-rose-700">คำตอบที่เลือก: <span class="line-through">${w.chosenText}</span></div>
+            <div class="text-emerald-700 font-bold">เฉลยที่ถูกต้อง: ${w.correctText}</div>
+            <div class="text-slate-600 text-xs mt-0.5">${w.explain}</div>
+          </div>
+        `).join('');
+      }
+
+      el('report-modal').classList.remove('hidden');
+      el('report-modal').classList.add('flex');
+    }
+
+    function closeReportModal() {
+      el('report-modal').classList.add('hidden');
+      el('report-modal').classList.remove('flex');
+      if (el('quiz-modal').classList.contains('hidden') && el('win-modal').classList.contains('hidden')) {
+        game.paused = false;
+      }
+    }
+
+    // =========================================================================
+    // 9. EVENT BINDINGS & INIT
+    // =========================================================================
+    function bindTouchButton(id, key) {
+      const btn = el(id);
+      const down = (e) => { e.preventDefault(); input[key] = true; btn.classList.add('brightness-90'); };
+      const up = (e) => { e.preventDefault(); input[key] = false; btn.classList.remove('brightness-90'); };
+      btn.addEventListener('pointerdown', down);
+      btn.addEventListener('pointerup', up);
+      btn.addEventListener('pointercancel', up);
+      btn.addEventListener('pointerleave', up);
+      btn.addEventListener('touchstart', down, { passive: false });
+      btn.addEventListener('touchend', up, { passive: false });
+    }
+
+    function bindEvents() {
+      // Keyboard controls
+      window.addEventListener('keydown', (e) => {
+        if (['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+        if (['ArrowLeft', 'KeyA'].includes(e.code)) { input.left = true; e.preventDefault(); }
+        if (['ArrowRight', 'KeyD'].includes(e.code)) { input.right = true; e.preventDefault(); }
+        if (['ArrowUp', 'KeyW', 'Space'].includes(e.code)) { input.jump = true; e.preventDefault(); }
+      });
+      window.addEventListener('keyup', (e) => {
+        if (['ArrowLeft', 'KeyA'].includes(e.code)) input.left = false;
+        if (['ArrowRight', 'KeyD'].includes(e.code)) input.right = false;
+        if (['ArrowUp', 'KeyW', 'Space'].includes(e.code)) input.jump = false;
+      });
+      window.addEventListener('blur', clearInputs);
+
+      // Multi-touch buttons
+      bindTouchButton('touch-left', 'left');
+      bindTouchButton('touch-right', 'right');
+      bindTouchButton('touch-jump', 'jump');
+
+      // Start & Top controls
+      el('btn-start-game').addEventListener('click', async () => {
+        await Sound.ready();
+        game.started = true;
+        el('start-overlay').classList.add('hidden');
+      });
+      el('btn-reset').addEventListener('click', () => loadLevel(game.levelIdx, true));
+      el('btn-sound').addEventListener('click', async () => {
+        Sound.enabled = !Sound.enabled;
+        el('icon-sound').className = Sound.enabled ? 'fa-solid fa-volume-high' : 'fa-solid fa-volume-xmark';
+        el('text-sound').textContent = Sound.enabled ? 'เสียง: เปิด' : 'เสียง: ปิด';
+        if (Sound.enabled) await Sound.coin();
+      });
+
+      // Quiz Continue
+      el('btn-quiz-continue').addEventListener('click', () => {
+        el('quiz-modal').classList.add('hidden');
+        el('quiz-modal').classList.remove('flex');
+        game.activeQuizMushroom = null;
+        game.paused = false;
+      });
+
+      // Finish Warning Modal
+      el('btn-warn-back').addEventListener('click', () => {
+        el('finish-warn-modal').classList.add('hidden');
+        el('finish-warn-modal').classList.remove('flex');
+        game.mario.x -= 60;
+        game.warnedFinish = false;
+        game.paused = false;
+      });
+      el('btn-warn-finish').addEventListener('click', () => {
+        el('finish-warn-modal').classList.add('hidden');
+        el('finish-warn-modal').classList.remove('flex');
+        finishLevel();
+      });
+
+      // Win Modal
+      el('btn-win-next').addEventListener('click', () => {
+        el('win-modal').classList.add('hidden');
+        el('win-modal').classList.remove('flex');
+        if (game.levelIdx < LEVELS.length - 1) loadLevel(game.levelIdx + 1, false);
+        else openReportModal();
+      });
+      el('btn-win-replay').addEventListener('click', () => {
+        el('win-modal').classList.add('hidden');
+        el('win-modal').classList.remove('flex');
+        loadLevel(game.levelIdx, true);
+      });
+      el('btn-win-report').addEventListener('click', () => {
+        el('win-modal').classList.add('hidden');
+        el('win-modal').classList.remove('flex');
+        openReportModal();
+      });
+
+      // Report Modal
+      el('btn-open-report').addEventListener('click', openReportModal);
+      el('btn-close-report').addEventListener('click', closeReportModal);
+      el('btn-close-report-2').addEventListener('click', closeReportModal);
+      el('btn-print-report').addEventListener('click', () => window.print());
+      el('student-name').addEventListener('input', (e) => { progress.studentName = e.target.value; saveProgress(); });
+      el('student-class').addEventListener('input', (e) => { progress.studentClass = e.target.value; saveProgress(); });
+
+      // Confirm Clear Stats
+      el('btn-ask-clear-stats').addEventListener('click', () => {
+        el('confirm-clear-modal').classList.remove('hidden');
+        el('confirm-clear-modal').classList.add('flex');
+      });
+      el('btn-cancel-clear').addEventListener('click', () => {
+        el('confirm-clear-modal').classList.add('hidden');
+        el('confirm-clear-modal').classList.remove('flex');
+      });
+      el('btn-confirm-clear').addEventListener('click', () => {
+        progress = defaultProgress();
+        saveProgress();
+        el('confirm-clear-modal').classList.add('hidden');
+        el('confirm-clear-modal').classList.remove('flex');
+        renderLevelSelector();
+        openReportModal();
+        showToast('ล้างประวัติการเล่นทั้งหมดเรียบร้อยแล้ว!', 'success');
+      });
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      bindEvents();
+      loadLevel(0, false);
+      requestAnimationFrame(gameLoop);
+    });
+  </script>
+</body>
+</html>
